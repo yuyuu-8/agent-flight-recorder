@@ -6,6 +6,7 @@ import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   eventIndex,
+  exportSessionHtml,
   getAnalysis,
   getEventBody,
   getSession,
@@ -101,6 +102,16 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
   app.get('/api/sessions/:id/steps', async (req, reply) => {
     const { id } = req.params as { id: string };
     return getSteps(db, id) ?? reply.code(404).send({ error: 'Session not found.' });
+  });
+
+  app.get('/api/sessions/:id/export', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    const html = exportSessionHtml(db, id, { redact: (req.query as Query)['redact'] !== '0' });
+    if (html === null) return reply.code(404).send({ error: 'Session not found.' });
+    return reply
+      .header('content-type', 'text/html; charset=utf-8')
+      .header('content-disposition', `attachment; filename="session-${id.replace(/[^A-Za-z0-9-]/g, '').slice(0, 8)}.html"`)
+      .send(html);
   });
 
   app.get('/api/sessions/:id/events', async (req) => {

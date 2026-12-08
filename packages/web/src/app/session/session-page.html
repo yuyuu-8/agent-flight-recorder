@@ -22,6 +22,13 @@
           }
         </div>
       </div>
+      <a
+        class="export"
+        [href]="'/api/sessions/' + d.id + '/export'"
+        download
+        title="Save this session as one HTML file. Secrets are masked by pattern; read it before sharing."
+        >Export HTML</a
+      >
       <dl class="stats">
         <div>
           <dt>Prompts</dt>

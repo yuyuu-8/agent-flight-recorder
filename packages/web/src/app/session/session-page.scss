@@ -378,3 +378,15 @@ h3 {
   margin: 8px 0 0;
   font-size: 12px;
 }
+
+.export {
+  flex: none;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  white-space: nowrap;
+
+  &:hover {
+    background: var(--panel-2);
+  }
+}
