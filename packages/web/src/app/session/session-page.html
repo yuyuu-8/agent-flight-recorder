@@ -53,6 +53,7 @@
       [data]="timeline.value()!"
       [visible]="visibleTs()"
       [selectedTs]="selected()?.ts ?? null"
+      [hotspotTs]="analysis.value()?.hotspot?.ts ?? null"
       (pick)="openFromTimeline($event)"
     />
   } @else {
@@ -130,6 +131,58 @@
         <div class="summary">
           <p class="muted hint">Select an event to read it in full. ↑ and ↓ move through the log.</p>
 
+          @if (analysis.value(); as review) {
+            <h2>Review</h2>
+            @if (review.findings.length === 0) {
+              <p class="muted">No trouble signals in this session.</p>
+            } @else {
+              @if (review.hotspot; as spot) {
+                <button type="button" class="hotspot" (click)="openFinding(spot)">
+                  <strong>Start here</strong>
+                  <span>{{ spot.signals }} signals within {{ spot.calls }} tool calls, from {{ fmt.dayTime(spot.ts) }}</span>
+                </button>
+              }
+              @if (review.corrections.length) {
+                <h3>What the user had to tell the agent</h3>
+                <ul class="signals">
+                  @for (c of review.corrections; track c.eventId) {
+                    <li>
+                      <button type="button" class="signal" (click)="openFinding(c)">
+                        <span class="when">{{ fmt.dayTime(c.ts) }}</span>
+                        <span class="quote">“{{ c.text }}”</span>
+                      </button>
+                    </li>
+                  }
+                </ul>
+              }
+              <h3>Signals</h3>
+              <ul class="signals">
+                @for (f of shownFindings(); track f.kind + f.eventId) {
+                  <li>
+                    <button type="button" class="signal" (click)="openFinding(f)">
+                      <span class="when">{{ fmt.dayTime(f.ts) }}</span>
+                      <span class="what">
+                        <span class="level" [class.strong]="f.severity === 3" [attr.aria-label]="f.severity === 3 ? 'Strong signal' : null"></span>
+                        {{ f.title }}
+                        @if (f.detail && f.kind !== 'correction') {
+                          <span class="muted mono"> {{ f.detail }}</span>
+                        }
+                      </span>
+                    </button>
+                  </li>
+                } @empty {
+                  <li class="muted">Only minor signals.</li>
+                }
+              </ul>
+              @if (minorCount()) {
+                <button type="button" class="linkish" (click)="showMinor.set(!showMinor())">
+                  {{ showMinor() ? 'Hide' : 'Show' }} {{ minorCount() }} minor {{ minorCount() === 1 ? 'signal' : 'signals' }}
+                </button>
+              }
+              <p class="muted note">Signals are heuristics. They mark places worth reading, not proven mistakes.</p>
+            }
+          }
+
           <h2>Tools</h2>
           @if (d.tools.length) {
             <table>
@@ -171,9 +224,7 @@
                   <tr>
                     <td class="mono path" [title]="file.path">{{ fmt.shortPath(file.path, d.cwd) }}</td>
                     <td class="num">{{ file.edits + file.writes }}</td>
-                    <td class="num" [class.err]="file.reads === 0" [title]="file.reads === 0 ? 'Changed without being read first' : ''">
-                      {{ file.reads }}
-                    </td>
+                    <td class="num">{{ file.reads }}</td>
                   </tr>
                 }
               </tbody>

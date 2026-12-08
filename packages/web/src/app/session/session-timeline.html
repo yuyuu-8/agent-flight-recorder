@@ -6,6 +6,9 @@
   <span class="item"><span class="shape interrupt"></span>Interrupted</span>
   <span class="item"><span class="shape denied"></span>Denied</span>
   <span class="item"><span class="shape compaction"></span>Compaction</span>
+  @if (hotspotTs() !== null) {
+    <span class="item"><span class="shape flag"></span>Start of review</span>
+  }
   <span class="spacer"></span>
   @if (squeezed()) {
     <span class="muted" title="Dotted lines mark the pauses. Times on the axis stay real.">Pauses over 1 min are squeezed</span>

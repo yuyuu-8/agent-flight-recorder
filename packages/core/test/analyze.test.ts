@@ -90,6 +90,11 @@ describe('analyze', () => {
     assert.equal(result.findings[0]?.kind, 'correction');
   });
 
+  it('does not treat a bare "continue" after an interrupt as a correction', () => {
+    const result = analyze({ calls: [], moments: [moment(5, 'interrupt'), moment(6, 'prompt', 'continue please')] });
+    assert.deepEqual(result.findings, []);
+  });
+
   it('does not call a later prompt a correction when the agent kept working in between', () => {
     const result = analyze({
       calls: [call(7, 'Bash')],

@@ -14,8 +14,11 @@ Working now:
 - timeline: agent lanes, tool calls by duration, prompts, interrupts, denials and compactions, context size over time; idle pauses are squeezed, scroll to zoom
 - line diff for `Edit`, `MultiEdit` and `Write` calls
 - live tail: a running session grows on screen as Claude Code writes it
+- review: trouble signals per session (repeated calls with no change in between, failures in a row, denials, undone edits, many edits to one file in a turn, files reread after a compaction, corrections from the user) and a suggested place to start reading
 
-Planned: failure analysis, comparing two runs, shareable export.
+Planned: comparing two runs, shareable export, an optional model-written summary of a failed run.
+
+The review is heuristic. It points at places worth reading and does not claim to know the cause.
 
 ## Run
 

@@ -301,3 +301,80 @@ th {
   font-weight: 600;
   vertical-align: 1px;
 }
+
+h3 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.hotspot {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  width: 100%;
+  padding: 8px 10px;
+  border-color: var(--err);
+  background: var(--err-bg);
+  text-align: left;
+
+  &:hover:not(:disabled) {
+    background: var(--err-bg);
+    filter: brightness(1.06);
+  }
+}
+
+.signals {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.signal {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 4px 6px;
+  border: 0;
+  border-bottom: 1px solid var(--border);
+  border-radius: 0;
+  background: none;
+  text-align: left;
+}
+
+.when {
+  flex: none;
+  width: 92px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.what,
+.quote {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.level {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border: 1.5px solid var(--err);
+  border-radius: 50%;
+
+  &.strong {
+    background: var(--err);
+  }
+}
+
+.note {
+  margin: 8px 0 0;
+  font-size: 12px;
+}

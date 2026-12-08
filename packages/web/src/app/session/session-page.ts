@@ -17,7 +17,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
 import { auditTime, filter } from 'rxjs';
-import type { EventRow } from '@afr/api';
+import type { EventRow, Finding } from '@afr/api';
 import { Api } from '../api';
 import * as fmt from '../fmt';
 import { Live } from '../live';
@@ -63,6 +63,17 @@ export class SessionPage {
     const t = this.timeline.value();
     return !!t && t.calls.length + t.marks.length > 0;
   });
+  protected readonly analysis = resource({
+    params: () => ({ id: this.id(), revision: this.api.revision() }),
+    loader: ({ params }) => this.api.analysis(params.id),
+  });
+  protected readonly showMinor = signal(false);
+  protected readonly minorCount = computed(() => (this.analysis.value()?.findings ?? []).filter((f) => f.severity === 1).length);
+  protected readonly shownFindings = computed(() => {
+    const all = this.analysis.value()?.findings ?? [];
+    return this.showMinor() ? all : all.filter((f) => f.severity > 1);
+  });
+
   /** Wall-clock range of the rows on screen, for the timeline's window marker. */
   protected readonly visibleTs = signal<{ from: number; to: number } | null>(null);
 
@@ -144,6 +155,7 @@ export class SessionPage {
     this.live.set(true);
     this.detail.reload();
     this.timeline.reload();
+    this.analysis.reload();
     const selected = this.selected();
     if (selected) this.selected.set(this.rows().find((row) => row?.id === selected.id) ?? selected);
     if (atBottom && this.rows().length > known) this.scrollTo(this.rows().length + 20);
@@ -221,6 +233,10 @@ export class SessionPage {
     const from = rows[first]?.ts;
     const to = rows[last]?.ts;
     if (from !== undefined && to !== undefined) this.visibleTs.set({ from, to });
+  }
+
+  protected openFinding(finding: Pick<Finding, 'eventId'> & { agentId?: string | null }): void {
+    this.openFromTimeline({ eventId: finding.eventId, agentId: finding.agentId ?? null });
   }
 
   /** Opens an event picked on the timeline, switching the log to its agent when needed. */

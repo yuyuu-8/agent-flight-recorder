@@ -126,6 +126,8 @@ export class SessionTimeline {
   /** Wall-clock range of the log rows currently on screen. */
   readonly visible = input<{ from: number; to: number } | null>(null);
   readonly selectedTs = input<number | null>(null);
+  /** Where the review suggests starting to read. */
+  readonly hotspotTs = input<number | null>(null);
   readonly pick = output<TimelinePick>();
 
   protected readonly fmt = fmt;
@@ -213,6 +215,7 @@ export class SessionTimeline {
       this.view();
       this.visible();
       this.selectedTs();
+      this.hotspotTs();
       this.colors();
       cancelAnimationFrame(this.frame);
       this.frame = requestAnimationFrame(() => this.draw());
@@ -358,6 +361,20 @@ export class SessionTimeline {
       g.fillRect(x0, AXIS_H + 1, w, height - AXIS_H - 1);
       g.fillStyle = c.windowEdge;
       g.fillRect(x0, AXIS_H + 1, w, 2);
+    }
+
+    const hotspot = this.hotspotTs();
+    if (hotspot !== null) {
+      // A flag on a pole: a shape of its own, so it does not rely on color.
+      const px = Math.round(this.x(hotspot));
+      g.fillStyle = c.failed;
+      g.fillRect(px, 2, 1.5, lanesBottom - 2);
+      g.beginPath();
+      g.moveTo(px + 1.5, 2);
+      g.lineTo(px + 10, 6);
+      g.lineTo(px + 1.5, 10);
+      g.closePath();
+      g.fill();
     }
 
     const selected = this.selectedTs();

@@ -38,6 +38,7 @@ const REPEAT_MIN = 3;
 const STREAK_MIN = 3;
 const THRASH_MIN = 10;
 const REREAD_MIN = 3;
+const CORRECTION_MIN_WORDS = 3;
 const HOTSPOT_WINDOW = 40;
 const HOTSPOT_MIN_WEIGHT = 5;
 
@@ -270,6 +271,8 @@ function findCorrections(input: AnalysisInput): { findings: Finding[]; correctio
   for (const stop of stops) {
     const prompt = prompts.find((p) => p.ts >= stop);
     if (!prompt || used.has(prompt.eventId)) continue;
+    // "continue" or "go on" after a stop resumes the work; it does not redirect it.
+    if (prompt.text.trim().split(/\s+/).length < CORRECTION_MIN_WORDS) continue;
     // Work that started between the stop and the prompt means the prompt answers something else.
     if (input.calls.some((c) => c.agentId === null && !c.denied && c.ts > stop && c.ts < prompt.ts)) continue;
     used.add(prompt.eventId);
