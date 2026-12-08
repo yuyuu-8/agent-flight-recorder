@@ -1,0 +1,48 @@
+# Agent Flight Recorder
+
+A local viewer for Claude Code sessions. It reads the transcripts in `~/.claude/projects`, builds a SQLite index next to them, and serves a web app on localhost. Nothing leaves your machine, and the transcripts are only ever read.
+
+## Status
+
+Working now:
+
+- incremental indexer: only the unread tail of each transcript is parsed
+- session list with project filter, text filter and sorting by cost, tokens or tool errors
+- session view: virtualized event log, main agent and subagent logs, tool call input and result side by side
+- per-session summary: tools, changed files, files only read, token use per model, cost
+- full-text search across all sessions, opening the matching event
+
+Planned: timeline, live tail over WebSocket, comparing two runs, failure analysis, shareable export.
+
+## Run
+
+Requires Node 22.13 or newer (it uses the built-in `node:sqlite`).
+
+```sh
+npm install
+npm run build -w @afr/web   # build the web app once
+npm run serve               # index, then open http://localhost:4317
+```
+
+For UI work, run `npm run serve` and `npm run web` side by side; the Angular dev server on port 4200 proxies `/api` to the backend.
+
+```sh
+npm test            # core tests
+npm run typecheck   # core and server
+```
+
+Options: `--root <dir>` for a different transcripts directory, `--db <file>` for the index location (default `~/.cache/agent-flight-recorder/index.db`), `--port <n>`.
+
+## Layout
+
+| Package | What it holds |
+|---|---|
+| `packages/core` | transcript parser, SQLite schema, indexer, queries |
+| `packages/server` | Fastify API, static hosting, the `afr` CLI |
+| `packages/web` | Angular 21 app |
+
+The index is a cache: delete the database file and the next start rebuilds it.
+
+## Notes on the transcript format
+
+The format is undocumented and changes between Claude Code versions. The parser ignores record types and fields it does not know. Cost comes from the `cost-state` records Claude Code writes; sessions without one show no cost.
