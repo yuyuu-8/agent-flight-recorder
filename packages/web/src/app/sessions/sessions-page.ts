@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, resource, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
 import { auditTime } from 'rxjs';
@@ -56,6 +56,18 @@ export class SessionsPage {
   }
 
   protected readonly totalSessions = computed(() => (this.projects.value() ?? []).reduce((n, p) => n + p.sessionCount, 0));
+
+  /** Sessions ticked for comparison, oldest pick first. Ticking a third drops the oldest. */
+  protected readonly picked = signal<readonly string[]>([]);
+
+  protected togglePick(id: string): void {
+    this.picked.update((ids) => (ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id].slice(-2)));
+  }
+
+  protected compare(): void {
+    const [a, b] = this.picked();
+    if (a && b) void this.router.navigate(['/compare'], { queryParams: { a, b } });
+  }
 
   protected tokens(s: { inputTokens: number; outputTokens: number; cacheReadTokens: number; cacheCreationTokens: number }): number {
     return s.inputTokens + s.outputTokens + s.cacheReadTokens + s.cacheCreationTokens;

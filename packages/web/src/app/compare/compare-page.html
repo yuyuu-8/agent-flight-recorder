@@ -1,0 +1,108 @@
+@if (!a() || !b()) {
+  <p class="empty">Pick two sessions on the <a class="link" routerLink="/">sessions page</a> to compare them.</p>
+} @else if (runs.error()) {
+  <p class="empty err">One of these sessions is not in the index. <a class="link" routerLink="/">Back to all sessions</a></p>
+} @else if (runs.value(); as pair) {
+  <table class="metrics">
+    <thead>
+      <tr>
+        <th></th>
+        @for (run of pair; track run.detail.id; let i = $index) {
+          <th>
+            <span class="tag">{{ i === 0 ? 'A' : 'B' }}</span>
+            <a [routerLink]="['/s', run.detail.id]">{{ run.detail.title }}</a>
+            <div class="muted sub">{{ fmt.projectLabel(run.detail.cwd, run.detail.projectDir) }} · {{ fmt.dayTime(run.detail.startedAt) }}</div>
+          </th>
+        }
+      </tr>
+    </thead>
+    <tbody>
+      @for (m of metrics(); track m.label) {
+        <tr [title]="m.hint ?? ''">
+          <th scope="row">{{ m.label }}</th>
+          <td>{{ m.a }}</td>
+          <td>{{ m.b }}</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+
+  <div class="columns">
+    <section>
+      <h2>Tool calls by tool</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Tool</th>
+            <th class="num">A</th>
+            <th class="num">B</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (tool of tools(); track tool.name) {
+            <tr>
+              <td class="mono">{{ tool.name }}</td>
+              <td class="num">{{ tool.a || '' }}</td>
+              <td class="num">{{ tool.b || '' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </section>
+
+    <section>
+      <h2>Files changed</h2>
+      @if (files().length) {
+        <table>
+          <thead>
+            <tr>
+              <th>File</th>
+              <th class="num">A</th>
+              <th class="num">B</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (file of files(); track file.path) {
+              <tr>
+                <td class="mono path" [title]="file.path">{{ file.path }}</td>
+                <td class="num">{{ file.a ? '●' : '' }}</td>
+                <td class="num">{{ file.b ? '●' : '' }}</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      } @else {
+        <p class="muted">Neither run changed a file.</p>
+      }
+    </section>
+  </div>
+
+  <h2>Steps of the main agent</h2>
+  <p class="muted">
+    {{ shared() }} steps are shared: the same tool on the same target, in the same order. The rest appear on one side only.
+    @if (aligned().length > shownRows().length) {
+      Showing the first {{ fmt.count(shownRows().length) }} of {{ fmt.count(aligned().length) }} rows.
+    }
+  </p>
+  <div class="steps">
+    @for (row of shownRows(); track $index) {
+      <div class="pair" [class.same]="row.a && row.b">
+        @for (step of [row.a, row.b]; track $index; let i = $index) {
+          @if (step) {
+            <a class="step" [class.failed]="step.failed" [routerLink]="['/s', pair[i].detail.id]" [queryParams]="{ e: step.eventId }">
+              <span class="tool">{{ step.name }}</span>
+              <span class="target">{{ step.target }}</span>
+              @if (step.failed) {
+                <span class="flag">failed</span>
+              }
+            </a>
+          } @else {
+            <span class="step none"></span>
+          }
+        }
+      </div>
+    }
+  </div>
+} @else {
+  <p class="empty">Loading…</p>
+}

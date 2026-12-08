@@ -36,6 +36,9 @@
         }
       </select>
     </label>
+    <button type="button" [disabled]="picked().length !== 2" (click)="compare()" title="Tick two sessions to compare them">
+      Compare{{ picked().length ? ' ' + picked().length + ' of 2' : '' }}
+    </button>
     @if (sessions.value(); as page) {
       <span class="muted">
         {{ page.items.length < page.total ? 'First ' + page.items.length + ' of ' + page.total : page.total }}
@@ -55,6 +58,7 @@
       <table>
         <thead>
           <tr>
+            <th><span class="sr">Pick for comparison</span></th>
             <th>Session</th>
             <th>Last active</th>
             <th class="num">Span</th>
@@ -68,6 +72,14 @@
         <tbody>
           @for (s of page.items; track s.id) {
             <tr>
+              <td class="pick">
+                <input
+                  type="checkbox"
+                  [checked]="picked().includes(s.id)"
+                  (change)="togglePick(s.id)"
+                  [attr.aria-label]="'Pick ' + s.title + ' for comparison'"
+                />
+              </td>
               <td class="title">
                 <a [routerLink]="['/s', s.id]">{{ s.title }}</a>
                 <div class="muted sub">

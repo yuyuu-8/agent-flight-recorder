@@ -1,0 +1,168 @@
+:host {
+  display: block;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 16px 16px 48px;
+}
+
+.link {
+  color: var(--accent);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--border);
+}
+
+th,
+td {
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.metrics {
+  table-layout: fixed;
+
+  thead th {
+    font-size: 13px;
+    color: var(--text);
+    vertical-align: top;
+
+    a {
+      font-weight: 600;
+
+      &:hover {
+        color: var(--accent);
+      }
+    }
+  }
+
+  th:first-child {
+    width: 220px;
+    font-weight: 400;
+    color: var(--muted);
+  }
+
+  td {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.tag {
+  display: inline-block;
+  min-width: 18px;
+  margin-right: 6px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--panel-2);
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+}
+
+.sub {
+  font-size: 12px;
+  font-weight: 400;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 16px;
+}
+
+h2 {
+  margin: 22px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.mono {
+  font: 12px var(--mono);
+}
+
+.path {
+  max-width: 0;
+  width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.steps {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  font: 12px var(--mono);
+}
+
+.pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--border);
+
+  &:last-child {
+    border-bottom: 0;
+  }
+
+  // Steps only one run took stand out; shared ones recede.
+  &.same .step {
+    color: var(--muted);
+  }
+}
+
+.step {
+  display: flex;
+  gap: 8px;
+  padding: 3px 10px;
+  min-width: 0;
+  white-space: nowrap;
+
+  &:first-child {
+    border-right: 1px solid var(--border);
+  }
+
+  &.none {
+    background: repeating-linear-gradient(135deg, transparent 0 6px, var(--panel-2) 6px 7px);
+  }
+
+  &:hover:not(.none) {
+    background: var(--panel-2);
+  }
+}
+
+.tool {
+  flex: none;
+  color: var(--tool);
+}
+
+.same .tool {
+  color: inherit;
+}
+
+.target {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.flag {
+  flex: none;
+  padding: 0 6px;
+  border-radius: 4px;
+  background: var(--err-bg);
+  color: var(--err);
+  font-size: 11px;
+}

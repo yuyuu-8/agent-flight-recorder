@@ -117,3 +117,22 @@ tbody tr:hover {
 .nowrap {
   white-space: nowrap;
 }
+
+.pick {
+  width: 1px;
+  padding-right: 0;
+  vertical-align: middle;
+
+  input {
+    margin: 0;
+    display: block;
+  }
+}
+
+.sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

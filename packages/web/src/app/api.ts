@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import type { Analysis, EventBody, EventPage, ProjectSummary, SearchHit, SessionDetail, SessionPage, SessionSort, Timeline } from '@afr/api';
+import type { Analysis, EventBody, EventPage, ProjectSummary, SearchHit, SessionDetail, SessionPage, SessionSort, Step, Timeline } from '@afr/api';
 import { firstValueFrom } from 'rxjs';
 
 export interface SessionQuery {
@@ -59,6 +59,10 @@ export class Api {
 
   analysis(sessionId: string): Promise<Analysis> {
     return firstValueFrom(this.http.get<Analysis>(`/api/sessions/${encodeURIComponent(sessionId)}/analysis`));
+  }
+
+  steps(sessionId: string): Promise<Step[]> {
+    return firstValueFrom(this.http.get<Step[]>(`/api/sessions/${encodeURIComponent(sessionId)}/steps`));
   }
 
   body(eventId: number): Promise<EventBody> {
