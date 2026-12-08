@@ -1,0 +1,143 @@
+/**
+ * Shapes the server sends to the web app.
+ * This file must stay free of imports: the web app compiles it directly.
+ */
+
+export type EventKind =
+  | 'user_text'
+  | 'assistant_text'
+  | 'thinking'
+  | 'tool_use'
+  | 'tool_result'
+  | 'image'
+  | 'system'
+  | 'attachment';
+
+export interface SessionSummary {
+  id: string;
+  projectDir: string;
+  cwd: string | null;
+  gitBranch: string | null;
+  ccVersion: string | null;
+  title: string;
+  startedAt: number | null;
+  endedAt: number | null;
+  eventCount: number;
+  promptCount: number;
+  toolCount: number;
+  errorCount: number;
+  agentCount: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+  /** Null when the transcript has no cost record. */
+  costUsd: number | null;
+  linesAdded: number | null;
+  linesRemoved: number | null;
+}
+
+export interface ProjectSummary {
+  projectDir: string;
+  cwd: string | null;
+  sessionCount: number;
+  lastActivity: number | null;
+  costUsd: number | null;
+}
+
+export interface AgentSummary {
+  agentId: string;
+  agentType: string | null;
+  description: string | null;
+  toolUseId: string | null;
+  eventCount: number;
+}
+
+export interface ToolStat {
+  name: string;
+  calls: number;
+  errors: number;
+  totalMs: number;
+}
+
+export interface ModelUsage {
+  model: string;
+  messages: number;
+  inputTokens: number;
+  outputTokens: number;
+  cacheReadTokens: number;
+  cacheCreationTokens: number;
+}
+
+export interface FileStat {
+  path: string;
+  reads: number;
+  edits: number;
+  writes: number;
+}
+
+export interface SessionDetail extends SessionSummary {
+  agents: AgentSummary[];
+  tools: ToolStat[];
+  models: ModelUsage[];
+  files: FileStat[];
+  mainEventCount: number;
+}
+
+export interface EventRow {
+  id: number;
+  agentId: string | null;
+  ts: number;
+  kind: EventKind;
+  subtype: string | null;
+  toolUseId: string | null;
+  toolName: string | null;
+  isError: boolean;
+  flags: string[];
+  preview: string;
+  textLen: number;
+  /** For tool rows: how long the call took, null while unfinished. */
+  durationMs: number | null;
+  /** For tool rows: whether the result was an error. */
+  resultError: boolean;
+  /** For tool rows: the event id of the matching result or call. */
+  pairId: number | null;
+}
+
+export interface EventBody {
+  id: number;
+  kind: EventKind;
+  /** Plain text for text-like events; pretty JSON for tool input and raw records. */
+  text: string;
+  format: 'text' | 'json';
+  truncated: boolean;
+}
+
+export interface SearchHit {
+  eventId: number;
+  sessionId: string;
+  sessionTitle: string;
+  projectDir: string;
+  agentId: string | null;
+  ts: number;
+  kind: EventKind;
+  toolName: string | null;
+  /** Match context; matched terms are wrapped in \u0001 … \u0002. */
+  snippet: string;
+}
+
+export type SessionSort = 'recent' | 'cost' | 'tokens' | 'errors' | 'events';
+export type AgentFilter = 'main' | 'all' | (string & {});
+
+export interface EventPage {
+  total: number;
+  offset: number;
+  items: EventRow[];
+  /** Position of the event asked for with `locate`, when it exists. */
+  located?: number | null;
+}
+
+export interface SessionPage {
+  total: number;
+  items: SessionSummary[];
+}
