@@ -7,6 +7,7 @@ import {
   eventIndex,
   getEventBody,
   getSession,
+  getSteps,
   getTimeline,
   Indexer,
   listEvents,
@@ -226,6 +227,20 @@ describe('indexer and queries', () => {
   it('packs subagents into rows by overlap', () => {
     const span = (startTs: number, endTs: number) => ({ startTs, endTs });
     assert.deepEqual(packRows([span(0, 10), span(5, 15), span(11, 20), span(16, 30), span(17, 18)]), [1, 2, 1, 2, 3]);
+  });
+
+  it('lists main-agent steps with paths relative to the working directory', () => {
+    assert.deepEqual(
+      getSteps(db, SESSION)!.map((s) => [s.name, s.target, s.failed]),
+      [
+        ['Read', 'src/cart.ts', false],
+        ['Edit', 'src/cart.ts', false],
+        ['Bash', 'npm test -- cart', true],
+        ['Agent', 'Find discount callers', false],
+        ['Bash', 'git checkout -- .', true],
+      ],
+    );
+    assert.equal(getSteps(db, 'nope'), null);
   });
 
   it('pages without gaps or repeats', () => {

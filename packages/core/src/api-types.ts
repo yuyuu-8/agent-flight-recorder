@@ -214,3 +214,12 @@ export interface Analysis {
   /** What the user said right after stopping the agent: usually context it was missing. */
   corrections: { eventId: number; ts: number; text: string }[];
 }
+
+/** One main-agent tool call, reduced to what identifies the step when two runs are compared. */
+export interface Step {
+  eventId: number;
+  name: string;
+  /** What the call acted on, with the session's working directory removed so runs in different folders line up. */
+  target: string;
+  failed: boolean;
+}

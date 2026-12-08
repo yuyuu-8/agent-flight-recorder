@@ -14,6 +14,7 @@ import type {
   SessionPage,
   SessionSort,
   SessionSummary,
+  Step,
   ToolStat,
 } from './api-types.ts';
 import { toolResultText } from './normalize.ts';
@@ -205,6 +206,24 @@ export function eventIndex(db: DatabaseSync, sessionId: string, eventId: number,
     .prepare(`SELECT count(*) AS n FROM events e WHERE ${cond} AND (e.ts < ? OR (e.ts = ? AND e.id < ?))`)
     .get(...params, target.ts, target.ts, eventId) as { n: number };
   return n;
+}
+
+export function getSteps(db: DatabaseSync, sessionId: string): Step[] | null {
+  const session = db.prepare('SELECT cwd FROM sessions WHERE id = ?').get(sessionId) as { cwd: string | null } | undefined;
+  if (!session) return null;
+  const rows = db
+    .prepare(
+      `SELECT use_event_id AS eventId, name, coalesce(target, '') AS target, is_error AS failed
+       FROM tool_calls WHERE session_id = ? AND agent_id IS NULL ORDER BY started_at, use_event_id`,
+    )
+    .all(sessionId) as { eventId: number; name: string; target: string; failed: number }[];
+  const prefix = session.cwd ? session.cwd + '/' : null;
+  return rows.map((row) => ({
+    eventId: row.eventId,
+    name: row.name,
+    target: prefix ? row.target.replaceAll(prefix, '') : row.target,
+    failed: row.failed === 1,
+  }));
 }
 
 export function search(db: DatabaseSync, query: string, limit?: number): SearchHit[] {

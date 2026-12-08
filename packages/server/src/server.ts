@@ -9,6 +9,7 @@ import {
   getAnalysis,
   getEventBody,
   getSession,
+  getSteps,
   getTimeline,
   listEvents,
   listProjects,
@@ -95,6 +96,11 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
   app.get('/api/sessions/:id/analysis', async (req, reply) => {
     const { id } = req.params as { id: string };
     return getAnalysis(db, id) ?? reply.code(404).send({ error: 'Session not found.' });
+  });
+
+  app.get('/api/sessions/:id/steps', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    return getSteps(db, id) ?? reply.code(404).send({ error: 'Session not found.' });
   });
 
   app.get('/api/sessions/:id/events', async (req) => {
