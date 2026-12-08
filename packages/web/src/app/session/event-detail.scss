@@ -87,3 +87,51 @@ pre {
 p {
   margin: 8px 0;
 }
+
+.diff {
+  margin-bottom: 8px;
+}
+
+.plus {
+  color: var(--ok);
+}
+
+.minus {
+  color: var(--err);
+}
+
+.lines {
+  padding: 6px 0;
+  background: var(--panel-2);
+  border-radius: 6px;
+  font: 12px/1.5 var(--mono);
+  overflow-x: auto;
+}
+
+.line {
+  padding: 0 10px 0 0;
+  white-space: pre;
+  min-width: max-content;
+
+  &.add {
+    background: color-mix(in srgb, var(--ok) 16%, transparent);
+  }
+
+  &.del {
+    background: color-mix(in srgb, var(--err) 16%, transparent);
+  }
+
+  &.gap {
+    color: var(--muted);
+    font-style: italic;
+    padding: 2px 0;
+  }
+}
+
+.sign {
+  display: inline-block;
+  width: 22px;
+  text-align: center;
+  color: var(--muted);
+  user-select: none;
+}

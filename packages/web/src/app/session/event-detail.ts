@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, input, output, re
 import type { EventBody, EventRow } from '@afr/api';
 import { Api } from '../api';
 import * as fmt from '../fmt';
+import { toolDiffs } from './diff';
 import { FLAG_LABELS, kindLabel } from './kinds';
 
 interface Field {
@@ -9,19 +10,24 @@ interface Field {
   value: string;
 }
 
-/** Shows tool input as named fields, so multi-line strings read as text instead of escaped JSON. */
-function toFields(body: EventBody | undefined): Field[] | null {
+/** Input fields a diff already shows; listing them again would only repeat it. */
+const DIFFED_FIELDS = new Set(['old_string', 'new_string', 'content', 'edits']);
+
+function parseInput(body: EventBody | undefined): Record<string, unknown> | null {
   if (!body || body.format !== 'json' || body.truncated) return null;
   try {
     const parsed: unknown = JSON.parse(body.text);
-    if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) return null;
-    return Object.entries(parsed).map(([name, value]) => ({
-      name,
-      value: typeof value === 'string' ? value : JSON.stringify(value, null, 2),
-    }));
+    return typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : null;
   } catch {
     return null;
   }
+}
+
+/** Shows tool input as named fields, so multi-line strings read as text instead of escaped JSON. */
+function toFields(input: Record<string, unknown>, skip: Set<string> | null): Field[] {
+  return Object.entries(input)
+    .filter(([name]) => !skip?.has(name))
+    .map(([name, value]) => ({ name, value: typeof value === 'string' ? value : JSON.stringify(value, null, 2) }));
 }
 
 @Component({
@@ -69,7 +75,15 @@ export class EventDetail {
     loader: ({ params }) => (params === null ? Promise.resolve(undefined) : this.api.body(params)),
   });
 
-  protected readonly fields = computed(() => (this.isTool() ? toFields(this.main.value()) : null));
+  private readonly toolInput = computed(() => (this.isTool() ? parseInput(this.main.value()) : null));
+  protected readonly diffs = computed(() => {
+    const input = this.toolInput();
+    return input ? toolDiffs(this.row().toolName, input) : null;
+  });
+  protected readonly fields = computed(() => {
+    const input = this.toolInput();
+    return input ? toFields(input, this.diffs() ? DIFFED_FIELDS : null) : null;
+  });
 
   protected readonly pairLabel = computed(() => {
     const row = this.row();

@@ -37,6 +37,18 @@
       } @empty {
         <p class="muted">No input.</p>
       }
+      @for (diff of diffs(); track $index) {
+        <div class="diff" role="group" [attr.aria-label]="'Change, ' + diff.added + ' lines added, ' + diff.removed + ' removed'">
+          <div class="muted name">
+            change <span class="plus">+{{ diff.added }}</span> <span class="minus">−{{ diff.removed }}</span>
+          </div>
+          <div class="lines">
+            @for (line of diff.lines; track $index) {
+              <div [class]="'line ' + line.type"><span class="sign">{{ line.type === 'add' ? '+' : line.type === 'del' ? '−' : ' ' }}</span>{{ line.text }}</div>
+            }
+          </div>
+        </div>
+      }
     } @else if (main.value(); as body) {
       <pre>{{ body.text }}</pre>
     } @else if (main.error()) {
