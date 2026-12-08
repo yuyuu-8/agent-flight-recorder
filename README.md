@@ -11,8 +11,11 @@ Working now:
 - session view: virtualized event log, main agent and subagent logs, tool call input and result side by side
 - per-session summary: tools, changed files, files only read, token use per model, cost
 - full-text search across all sessions, opening the matching event
+- timeline: agent lanes, tool calls by duration, prompts, interrupts, denials and compactions, context size over time; idle pauses are squeezed, scroll to zoom
+- line diff for `Edit`, `MultiEdit` and `Write` calls
+- live tail: a running session grows on screen as Claude Code writes it
 
-Planned: timeline, live tail over WebSocket, comparing two runs, failure analysis, shareable export.
+Planned: failure analysis, comparing two runs, shareable export.
 
 ## Run
 
