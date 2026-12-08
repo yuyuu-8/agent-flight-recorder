@@ -7,6 +7,7 @@ import {
   eventIndex,
   getEventBody,
   getSession,
+  getTimeline,
   listEvents,
   listProjects,
   listSessions,
@@ -60,6 +61,11 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
   app.get('/api/sessions/:id', async (req, reply) => {
     const { id } = req.params as { id: string };
     return getSession(db, id) ?? reply.code(404).send({ error: 'Session not found.' });
+  });
+
+  app.get('/api/sessions/:id/timeline', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    return getTimeline(db, id) ?? reply.code(404).send({ error: 'Session not found.' });
   });
 
   app.get('/api/sessions/:id/events', async (req) => {

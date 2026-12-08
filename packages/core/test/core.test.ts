@@ -7,12 +7,14 @@ import {
   eventIndex,
   getEventBody,
   getSession,
+  getTimeline,
   Indexer,
   listEvents,
   listProjects,
   listSessions,
   normalizeRecord,
   openDb,
+  packRows,
   readLines,
   search,
   toFtsQuery,
@@ -196,6 +198,33 @@ describe('indexer and queries', () => {
     assert.equal(listEvents(db, SESSION, { agent: 'a1b2c3' }).total, 3);
     assert.equal(listEvents(db, SESSION, { agent: 'all' }).total, listEvents(db, SESSION).total + 3);
     assert.equal(eventIndex(db, SESSION, test.id, { hideNoise: true }), items.indexOf(test));
+  });
+
+  it('builds a timeline with lanes, calls, marks and context size', () => {
+    const t = getTimeline(db, SESSION)!;
+    assert.deepEqual(
+      t.lanes.map((l) => [l.agentId, l.label, l.row]),
+      [
+        [null, 'Main agent', 0],
+        ['a1b2c3', 'Find discount callers', 1],
+      ],
+    );
+    assert.equal(t.calls.length, 6);
+    const grep = t.calls.find((c) => t.toolNames[c.tool] === 'Grep')!;
+    assert.deepEqual([grep.lane, grep.endTs - grep.startTs, grep.failed], [1, 1000, false]);
+    assert.equal(t.calls.filter((c) => c.failed).length, 2);
+    assert.deepEqual(
+      t.marks.map((m) => m.kind),
+      ['prompt', 'denied', 'interrupt', 'prompt', 'compaction'],
+    );
+    assert.equal(t.context.length, 6);
+    assert.equal(t.context[0]?.tokens, 2 + 1000 + 5000);
+    assert.equal(getTimeline(db, 'nope'), null);
+  });
+
+  it('packs subagents into rows by overlap', () => {
+    const span = (startTs: number, endTs: number) => ({ startTs, endTs });
+    assert.deepEqual(packRows([span(0, 10), span(5, 15), span(11, 20), span(16, 30), span(17, 18)]), [1, 2, 1, 2, 3]);
   });
 
   it('pages without gaps or repeats', () => {

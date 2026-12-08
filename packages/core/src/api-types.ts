@@ -141,3 +141,43 @@ export interface SessionPage {
   total: number;
   items: SessionSummary[];
 }
+
+export type MarkKind = 'prompt' | 'interrupt' | 'denied' | 'compaction' | 'api_error' | 'refusal';
+
+export interface TimelineLane {
+  /** null for the main agent. */
+  agentId: string | null;
+  label: string;
+  /** Vertical slot; subagents that do not overlap in time share one. */
+  row: number;
+  startTs: number;
+  endTs: number;
+}
+
+export interface TimelineCall {
+  /** Index into Timeline.lanes. */
+  lane: number;
+  /** Index into Timeline.toolNames. */
+  tool: number;
+  startTs: number;
+  /** Equal to startTs when the call has no recorded result. */
+  endTs: number;
+  failed: boolean;
+  eventId: number;
+}
+
+export interface TimelineMark {
+  kind: MarkKind;
+  lane: number;
+  ts: number;
+  eventId: number;
+}
+
+export interface Timeline {
+  lanes: TimelineLane[];
+  toolNames: string[];
+  calls: TimelineCall[];
+  marks: TimelineMark[];
+  /** Prompt size of each main-agent reply, in tokens: what the model had in context. */
+  context: { ts: number; tokens: number }[];
+}

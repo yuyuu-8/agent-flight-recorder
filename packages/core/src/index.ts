@@ -4,3 +4,4 @@ export * from './reader.ts';
 export * from './schema.ts';
 export * from './indexer.ts';
 export * from './queries.ts';
+export * from './timeline.ts';
