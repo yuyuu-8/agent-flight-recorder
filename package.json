@@ -1,0 +1,19 @@
+{
+  "name": "agent-flight-recorder-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": ["packages/*"],
+  "engines": { "node": ">=22.13" },
+  "scripts": {
+    "index": "node --conditions=development packages/server/src/cli.ts index",
+    "serve": "node --conditions=development packages/server/src/cli.ts serve",
+    "web": "npm run start -w @afr/web",
+    "build": "tsc -b packages/core packages/server && npm run build -w @afr/web",
+    "typecheck": "tsc -b packages/core packages/server",
+    "test": "node --conditions=development --test 'packages/core/test/*.test.ts'"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "typescript": "~5.9.2"
+  }
+}
