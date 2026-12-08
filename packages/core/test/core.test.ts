@@ -18,6 +18,7 @@ import {
   readLines,
   search,
   toFtsQuery,
+  transcriptFromPath,
 } from '../src/index.ts';
 
 const FIXTURES = join(import.meta.dirname, 'fixtures', 'projects');
@@ -268,6 +269,16 @@ describe('indexer and queries', () => {
       listProjects(db).map((p) => [p.projectDir, p.sessionCount]),
       [['-home-dev-shop', 1]],
     );
+  });
+
+  it('recognizes transcript paths', async () => {
+    const main = await transcriptFromPath(root, mainFile);
+    assert.deepEqual([main?.projectDir, main?.sessionId, main?.agentId], ['-home-dev-shop', SESSION, null]);
+    const sub = await transcriptFromPath(root, join(root, '-home-dev-shop', SESSION, 'subagents', 'agent-a1b2c3.jsonl'));
+    assert.deepEqual([sub?.sessionId, sub?.agentId], [SESSION, 'a1b2c3']);
+    assert.equal(await transcriptFromPath(root, join(root, '-home-dev-shop', SESSION, 'subagents', 'agent-a1b2c3.meta.json')), null);
+    assert.equal(await transcriptFromPath(root, join(root, '-home-dev-shop', 'missing.jsonl')), null);
+    assert.equal(await transcriptFromPath(root, join(root, '..', 'elsewhere', 'x.jsonl')), null);
   });
 
   it('skips unchanged files and reads only the appended tail', async () => {

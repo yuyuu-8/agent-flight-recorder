@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import type { DatabaseSync } from 'node:sqlite';
 import fastifyStatic from '@fastify/static';
+import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import {
   eventIndex,
@@ -15,6 +16,7 @@ import {
   type Indexer,
   type SessionSort,
 } from '@afr/core';
+import { IndexQueue, watchTranscripts } from './live.ts';
 
 export interface ServerOptions {
   db: DatabaseSync;
@@ -22,6 +24,8 @@ export interface ServerOptions {
   transcriptRoot: string;
   /** Directory with the built web app; the API still works without it. */
   webDir?: string;
+  /** Index transcripts as they grow and push updates to connected viewers. */
+  live?: boolean;
 }
 
 type Query = Record<string, string | undefined>;
@@ -40,10 +44,29 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
 
   // Transcripts hold prompts, code and secrets. The server binds to loopback,
   // and this check stops a web page from reaching it through DNS rebinding.
+  // The Origin check covers WebSockets, which browsers let any page open to localhost.
   app.addHook('onRequest', async (req, reply) => {
     const host = (req.headers.host ?? '').replace(/:\d+$/, '');
-    if (!LOCAL_HOSTS.has(host)) return reply.code(403).send({ error: 'This server only answers on localhost.' });
+    const origin = req.headers.origin;
+    const originHost = origin ? (URL.parse(origin)?.hostname ?? '') : null;
+    const originOk = originHost === null || LOCAL_HOSTS.has(originHost);
+    if (!LOCAL_HOSTS.has(host) || !originOk) return reply.code(403).send({ error: 'This server only answers on localhost.' });
   });
+
+  const queue = new IndexQueue();
+  await app.register(fastifyWebsocket);
+  app.get('/api/live', { websocket: true }, (socket) => {
+    socket.on('error', () => undefined);
+  });
+  if (opts.live) {
+    const stop = watchTranscripts(opts.transcriptRoot, indexer, queue, (update) => {
+      const message = JSON.stringify(update);
+      for (const client of app.websocketServer.clients) {
+        if (client.readyState === client.OPEN) client.send(message);
+      }
+    });
+    app.addHook('onClose', async () => stop());
+  }
 
   app.get('/api/projects', async () => listProjects(db));
 
@@ -90,7 +113,7 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
 
   let reindexing: Promise<unknown> | null = null;
   app.post('/api/reindex', async () => {
-    reindexing ??= indexer.indexAll(opts.transcriptRoot).finally(() => (reindexing = null));
+    reindexing ??= queue.run(() => indexer.indexAll(opts.transcriptRoot)).finally(() => (reindexing = null));
     return reindexing;
   });
 

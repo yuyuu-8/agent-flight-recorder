@@ -63,7 +63,7 @@ async function main(): Promise<void> {
 
   // The built web app sits next to the compiled CLI in the published package, in the workspace otherwise.
   const webDir = join(import.meta.dirname, '..', '..', 'web', 'dist', 'web', 'browser');
-  const app = await buildServer({ db, indexer, transcriptRoot: root, webDir });
+  const app = await buildServer({ db, indexer, transcriptRoot: root, webDir, live: true });
   try {
     await app.listen({ host: '127.0.0.1', port });
   } catch (err) {

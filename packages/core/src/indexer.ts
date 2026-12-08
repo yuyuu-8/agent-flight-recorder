@@ -1,5 +1,5 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
-import { join } from 'node:path';
+import { join, relative, sep } from 'node:path';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
 import { normalizeRecord, SKIPPED_TYPE_PREFIXES, type NormEvent, type NormResult } from './normalize.ts';
 import { readLines } from './reader.ts';
@@ -57,6 +57,20 @@ async function describe(
   } catch {
     return null;
   }
+}
+
+/**
+ * Describes one transcript by its path, or returns null when the path is not a
+ * transcript under `root` or the file is gone. The live watcher uses this.
+ */
+export async function transcriptFromPath(root: string, path: string): Promise<TranscriptFile | null> {
+  const parts = relative(root, path).split(sep);
+  const name = parts.at(-1) ?? '';
+  if (parts[0] === '..' || !name.endsWith('.jsonl')) return null;
+  if (parts.length === 2) return describe(path, parts[0]!, name.slice(0, -6), null);
+  const agent = /^agent-(.+)\.jsonl$/.exec(name)?.[1];
+  if (parts.length === 4 && parts[2] === 'subagents' && agent) return describe(path, parts[0]!, parts[1]!, agent);
+  return null;
 }
 
 /**
