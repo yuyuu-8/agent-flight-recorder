@@ -1,0 +1,100 @@
+import { existsSync } from 'node:fs';
+import { join } from 'node:path';
+import type { DatabaseSync } from 'node:sqlite';
+import fastifyStatic from '@fastify/static';
+import Fastify, { type FastifyInstance } from 'fastify';
+import {
+  eventIndex,
+  getEventBody,
+  getSession,
+  listEvents,
+  listProjects,
+  listSessions,
+  search,
+  type Indexer,
+  type SessionSort,
+} from '@afr/core';
+
+export interface ServerOptions {
+  db: DatabaseSync;
+  indexer: Indexer;
+  transcriptRoot: string;
+  /** Directory with the built web app; the API still works without it. */
+  webDir?: string;
+}
+
+type Query = Record<string, string | undefined>;
+
+const LOCAL_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+function int(value: string | undefined): number | undefined {
+  if (value === undefined || value === '') return undefined;
+  const n = Number(value);
+  return Number.isInteger(n) ? n : undefined;
+}
+
+export async function buildServer(opts: ServerOptions): Promise<FastifyInstance> {
+  const { db, indexer } = opts;
+  const app = Fastify({ logger: false });
+
+  // Transcripts hold prompts, code and secrets. The server binds to loopback,
+  // and this check stops a web page from reaching it through DNS rebinding.
+  app.addHook('onRequest', async (req, reply) => {
+    const host = (req.headers.host ?? '').replace(/:\d+$/, '');
+    if (!LOCAL_HOSTS.has(host)) return reply.code(403).send({ error: 'This server only answers on localhost.' });
+  });
+
+  app.get('/api/projects', async () => listProjects(db));
+
+  app.get('/api/sessions', async (req) => {
+    const q = req.query as Query;
+    return listSessions(db, {
+      project: q['project'],
+      q: q['q'],
+      sort: q['sort'] as SessionSort | undefined,
+      limit: int(q['limit']),
+      offset: int(q['offset']),
+    });
+  });
+
+  app.get('/api/sessions/:id', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    return getSession(db, id) ?? reply.code(404).send({ error: 'Session not found.' });
+  });
+
+  app.get('/api/sessions/:id/events', async (req) => {
+    const { id } = req.params as { id: string };
+    const q = req.query as Query;
+    const filter = { agent: q['agent'], hideNoise: q['hideNoise'] === '1' };
+    const result = listEvents(db, id, { ...filter, limit: int(q['limit']), offset: int(q['offset']) });
+    const locate = int(q['locate']);
+    return locate === undefined ? result : { ...result, located: eventIndex(db, id, locate, filter) };
+  });
+
+  app.get('/api/events/:id/body', async (req, reply) => {
+    const id = int((req.params as { id: string }).id);
+    const body = id === undefined ? null : await getEventBody(db, id);
+    return body ?? reply.code(404).send({ error: 'Event not found, or its transcript changed since indexing.' });
+  });
+
+  app.get('/api/search', async (req) => {
+    const q = req.query as Query;
+    return search(db, q['q'] ?? '', int(q['limit']));
+  });
+
+  let reindexing: Promise<unknown> | null = null;
+  app.post('/api/reindex', async () => {
+    reindexing ??= indexer.indexAll(opts.transcriptRoot).finally(() => (reindexing = null));
+    return reindexing;
+  });
+
+  if (opts.webDir && existsSync(join(opts.webDir, 'index.html'))) {
+    await app.register(fastifyStatic, { root: opts.webDir });
+    app.setNotFoundHandler((req, reply) => {
+      if (req.url.startsWith('/api/')) return reply.code(404).send({ error: 'Not found.' });
+      return reply.sendFile('index.html'); // client-side routes
+    });
+  }
+
+  return app;
+}
