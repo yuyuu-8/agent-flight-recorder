@@ -6,3 +6,5 @@ export * from './indexer.ts';
 export * from './queries.ts';
 export * from './timeline.ts';
 export * from './analyze.ts';
+export * from './redact.ts';
+export * from './export.ts';
