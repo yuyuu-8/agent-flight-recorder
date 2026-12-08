@@ -1,0 +1,79 @@
+@let r = row();
+<header>
+  <div class="heading">
+    <span class="label" [class.tool]="isTool()">{{ label() }}</span>
+    @for (flag of flags(); track flag) {
+      <span class="flag">{{ flag }}</span>
+    }
+    @if (isTool() && r.resultError) {
+      <span class="flag">failed</span>
+    }
+    <span class="spacer"></span>
+    @if (pairLabel(); as text) {
+      <button type="button" (click)="jump.emit(r.pairId!)">{{ text }}</button>
+    }
+    <button type="button" aria-label="Close details" title="Close details (Esc)" (click)="closed.emit()">✕</button>
+  </div>
+  <div class="muted meta">
+    {{ fmt.fullTime(r.ts) }}
+    @if (isTool() && r.durationMs !== null) {
+      · took {{ fmt.duration(r.durationMs) }}
+    }
+    @if (r.agentId) {
+      · subagent {{ r.agentId.slice(0, 8) }}
+    }
+  </div>
+</header>
+
+<div class="body">
+  @if (isTool()) {
+    <h3>Input</h3>
+    @if (fields(); as list) {
+      @for (field of list; track field.name) {
+        <div class="field">
+          <div class="muted name">{{ field.name }}</div>
+          <pre>{{ field.value }}</pre>
+        </div>
+      } @empty {
+        <p class="muted">No input.</p>
+      }
+    } @else if (main.value(); as body) {
+      <pre>{{ body.text }}</pre>
+    } @else if (main.error()) {
+      <p class="err">The call is no longer in the transcript.</p>
+    } @else if (main.isLoading()) {
+      <p class="muted">Loading…</p>
+    }
+
+    <h3>Result</h3>
+    @if (r.kind === 'tool_use' && r.pairId === null) {
+      <p class="muted">No result recorded: the call was still running, or the session ended first.</p>
+    } @else if (result.value(); as body) {
+      @if (body.text) {
+        <pre [class.failed]="r.resultError">{{ body.text }}</pre>
+      } @else {
+        <p class="muted">Empty result.</p>
+      }
+      @if (body.truncated) {
+        <p class="muted">Showing the first 400,000 characters.</p>
+      }
+    } @else if (result.error()) {
+      <p class="err">The result is no longer in the transcript.</p>
+    } @else if (result.isLoading()) {
+      <p class="muted">Loading…</p>
+    }
+  } @else if (main.value(); as body) {
+    @if (body.text) {
+      <pre [class.prose]="body.format === 'text'">{{ body.text }}</pre>
+    } @else {
+      <p class="muted">{{ r.kind === 'thinking' ? 'The transcript does not store this thinking block.' : r.preview || 'No content.' }}</p>
+    }
+    @if (body.truncated) {
+      <p class="muted">Showing the first 400,000 characters.</p>
+    }
+  } @else if (main.error()) {
+    <p class="err">This event is no longer in the transcript. Press Refresh to reread it.</p>
+  } @else {
+    <p class="muted">Loading…</p>
+  }
+</div>

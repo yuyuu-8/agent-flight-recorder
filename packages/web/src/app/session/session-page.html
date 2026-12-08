@@ -1,0 +1,228 @@
+@if (detail.error()) {
+  <p class="empty err">This session is not in the index. <a class="link" routerLink="/">Back to all sessions</a></p>
+} @else {
+  <header class="head">
+    <a class="back" routerLink="/" aria-label="All sessions">←</a>
+    @if (detail.value(); as d) {
+      <div class="titles">
+        <h1 [title]="d.title">{{ d.title }}</h1>
+        <div class="muted sub">
+          <span [title]="d.cwd ?? ''">{{ fmt.projectLabel(d.cwd, d.projectDir) }}</span>
+          @if (d.gitBranch && d.gitBranch !== 'HEAD') {
+            · {{ d.gitBranch }}
+          }
+          · {{ fmt.dayTime(d.startedAt) }} → {{ fmt.dayTime(d.endedAt) }}
+          @if (d.ccVersion) {
+            · Claude Code {{ d.ccVersion }}
+          }
+        </div>
+      </div>
+      <dl class="stats">
+        <div>
+          <dt>Prompts</dt>
+          <dd>{{ d.promptCount }}</dd>
+        </div>
+        <div>
+          <dt>Tool calls</dt>
+          <dd>{{ fmt.count(d.toolCount) }}</dd>
+        </div>
+        <div>
+          <dt>Errors</dt>
+          <dd [class.err]="d.errorCount > 0">{{ d.errorCount }}</dd>
+        </div>
+        <div [title]="fmt.count(tokens()) + ' tokens, cache reads included'">
+          <dt>Tokens</dt>
+          <dd>{{ fmt.compact(tokens()) }}</dd>
+        </div>
+        <div [title]="d.costUsd === null ? 'This transcript has no cost record.' : ''">
+          <dt>Cost</dt>
+          <dd>{{ fmt.cost(d.costUsd) }}</dd>
+        </div>
+      </dl>
+    }
+  </header>
+
+  <div class="split">
+    <section class="log">
+      <div class="toolbar">
+        <label>
+          <span class="muted">Log of</span>
+          <select #agentSelect (change)="agent.set(agentSelect.value)">
+            <option value="main" [selected]="agent() === 'main'">Main agent</option>
+            @if (detail.value()?.agents?.length) {
+              <option value="all" [selected]="agent() === 'all'">Main agent and subagents</option>
+              @for (sub of detail.value()!.agents; track sub.agentId) {
+                <option [value]="sub.agentId" [selected]="agent() === sub.agentId">
+                  {{ sub.agentType ?? 'Subagent' }}: {{ sub.description ?? sub.agentId.slice(0, 8) }}
+                </option>
+              }
+            }
+          </select>
+        </label>
+        <label class="check" title="Context attachments and per-turn timing records">
+          <input type="checkbox" [checked]="!hideNoise()" (change)="hideNoise.set(!hideNoise())" />
+          Show harness records
+        </label>
+        <span class="muted count">{{ fmt.count(rows().length) }} events</span>
+      </div>
+
+      @if (loadError()) {
+        <p class="empty err">Could not load the log. Is the server running?</p>
+      }
+      <cdk-virtual-scroll-viewport
+        class="rows"
+        tabindex="0"
+        role="listbox"
+        aria-label="Session events"
+        [itemSize]="rowHeight"
+        minBufferPx="400"
+        maxBufferPx="800"
+        (scrolledIndexChange)="onScroll()"
+        (keydown)="onKey($event)"
+      >
+        <div
+          *cdkVirtualFor="let row of rows(); trackBy: trackRow"
+          class="row"
+          role="option"
+          [class]="row ? 'row k-' + row.kind : 'row'"
+          [class.selected]="row && selected()?.id === row.id"
+          [class.failed]="row && failed(row)"
+          [class.sub]="row?.agentId"
+          [attr.aria-selected]="row ? selected()?.id === row.id : null"
+          (click)="row && select(row)"
+        >
+          @if (row) {
+            <span class="time" [title]="fmt.fullTime(row.ts)">{{ fmt.time(row.ts) }}</span>
+            <span class="kind">{{ kindLabel(row.kind, row.toolName, row.subtype) }}</span>
+            <span class="preview">{{ preview(row) }}</span>
+            @if (rowFlags(row); as flags) {
+              <span class="flag">{{ flags }}</span>
+            }
+            @if (row.kind === 'tool_use' && row.durationMs !== null) {
+              <span class="dur">{{ fmt.duration(row.durationMs) }}</span>
+            }
+          }
+        </div>
+      </cdk-virtual-scroll-viewport>
+    </section>
+
+    <aside class="side">
+      @if (selected(); as row) {
+        <app-event-detail [row]="row" (jump)="jumpTo($event)" (closed)="selected.set(null)" />
+      } @else if (detail.value(); as d) {
+        <div class="summary">
+          <p class="muted hint">Select an event to read it in full. ↑ and ↓ move through the log.</p>
+
+          <h2>Tools</h2>
+          @if (d.tools.length) {
+            <table>
+              <thead>
+                <tr>
+                  <th>Tool</th>
+                  <th class="num">Calls</th>
+                  <th class="num">Errors</th>
+                  <th class="num" title="From the call to its result, including time waiting for permission">Total time</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tool of d.tools; track tool.name) {
+                  <tr>
+                    <td class="mono">{{ tool.name }}</td>
+                    <td class="num">{{ tool.calls }}</td>
+                    <td class="num" [class.err]="tool.errors > 0">{{ tool.errors || '' }}</td>
+                    <td class="num">{{ fmt.duration(tool.totalMs) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          } @else {
+            <p class="muted">No tool calls in this session.</p>
+          }
+
+          @if (editedFiles().length) {
+            <h2>Changed files</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>File</th>
+                  <th class="num">Edits</th>
+                  <th class="num">Reads</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (file of editedFiles(); track file.path) {
+                  <tr>
+                    <td class="mono path" [title]="file.path">{{ fmt.shortPath(file.path, d.cwd) }}</td>
+                    <td class="num">{{ file.edits + file.writes }}</td>
+                    <td class="num" [class.err]="file.reads === 0" [title]="file.reads === 0 ? 'Changed without being read first' : ''">
+                      {{ file.reads }}
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @if (readOnlyFiles().length) {
+            <h2>Files only read</h2>
+            <table>
+              <tbody>
+                @for (file of readOnlyFiles(); track file.path) {
+                  <tr>
+                    <td class="mono path" [title]="file.path">{{ fmt.shortPath(file.path, d.cwd) }}</td>
+                    <td class="num">{{ file.reads }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @if (d.models.length) {
+            <h2>Models</h2>
+            <table>
+              <thead>
+                <tr>
+                  <th>Model</th>
+                  <th class="num">Replies</th>
+                  <th class="num">Input</th>
+                  <th class="num">Cache read</th>
+                  <th class="num">Output</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (m of d.models; track m.model) {
+                  <tr>
+                    <td class="mono">{{ m.model }}</td>
+                    <td class="num">{{ fmt.count(m.messages) }}</td>
+                    <td class="num">{{ fmt.compact(m.inputTokens + m.cacheCreationTokens) }}</td>
+                    <td class="num">{{ fmt.compact(m.cacheReadTokens) }}</td>
+                    <td class="num">{{ fmt.compact(m.outputTokens) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+
+          @if (d.agents.length) {
+            <h2>Subagents</h2>
+            <table>
+              <tbody>
+                @for (sub of d.agents; track sub.agentId) {
+                  <tr>
+                    <td>
+                      <button type="button" class="linkish" (click)="agent.set(sub.agentId)">
+                        {{ sub.description ?? sub.agentId.slice(0, 8) }}
+                      </button>
+                      <span class="muted"> {{ sub.agentType }}</span>
+                    </td>
+                    <td class="num">{{ fmt.count(sub.eventCount) }} events</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        </div>
+      }
+    </aside>
+  </div>
+}
