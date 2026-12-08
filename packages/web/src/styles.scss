@@ -1,0 +1,101 @@
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f6f6f4, #131417);
+  --panel: light-dark(#ffffff, #1a1c20);
+  --panel-2: light-dark(#f0f0ed, #22252b);
+  --border: light-dark(#e2e2dd, #2b2e35);
+  --text: light-dark(#1c1e22, #e4e6ea);
+  --muted: light-dark(#6a6f78, #8d939e);
+  --accent: light-dark(#2a5bd7, #7ea6ff);
+  --accent-bg: light-dark(#e8eefc, #1f2a44);
+  --tool: light-dark(#7440c4, #b89af7);
+  --ok: light-dark(#1f7a4d, #5fca94);
+  --err: light-dark(#bf3227, #ff8072);
+  --err-bg: light-dark(#fdeceA, #3a1f1d);
+  --warn: light-dark(#9a6200, #e6b656);
+  --mark: light-dark(#ffe58a, #6b5200);
+
+  --sans: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: 13px/1.45 var(--sans);
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button,
+input,
+select {
+  font: inherit;
+  color: inherit;
+}
+
+input[type='search'],
+input[type='text'],
+select {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 8px;
+  min-width: 0;
+
+  &:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -1px;
+  }
+}
+
+button {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 10px;
+  cursor: pointer;
+
+  &:hover:not(:disabled) {
+    background: var(--panel-2);
+  }
+
+  &:disabled {
+    opacity: 0.5;
+    cursor: default;
+  }
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.err {
+  color: var(--err);
+}
+
+.empty {
+  padding: 48px 24px;
+  text-align: center;
+  color: var(--muted);
+}

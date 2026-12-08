@@ -1,0 +1,74 @@
+import { HttpClient } from '@angular/common/http';
+import { inject, Injectable, signal } from '@angular/core';
+import type { EventBody, EventPage, ProjectSummary, SearchHit, SessionDetail, SessionPage, SessionSort } from '@afr/api';
+import { firstValueFrom } from 'rxjs';
+
+export interface SessionQuery {
+  project?: string;
+  q?: string;
+  sort?: SessionSort;
+}
+
+export interface EventQuery {
+  agent: string;
+  hideNoise: boolean;
+  offset: number;
+  limit: number;
+  locate?: number;
+}
+
+function params(values: Record<string, string | number | undefined>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const [key, value] of Object.entries(values)) {
+    if (value !== undefined && value !== '') out[key] = String(value);
+  }
+  return out;
+}
+
+@Injectable({ providedIn: 'root' })
+export class Api {
+  private readonly http = inject(HttpClient);
+
+  /** Bumped after a reindex; data loaders read it to refetch. */
+  readonly revision = signal(0);
+  readonly reindexing = signal(false);
+
+  projects(): Promise<ProjectSummary[]> {
+    return firstValueFrom(this.http.get<ProjectSummary[]>('/api/projects'));
+  }
+
+  sessions(query: SessionQuery): Promise<SessionPage> {
+    return firstValueFrom(this.http.get<SessionPage>('/api/sessions', { params: params({ ...query, limit: 500 }) }));
+  }
+
+  session(id: string): Promise<SessionDetail> {
+    return firstValueFrom(this.http.get<SessionDetail>(`/api/sessions/${encodeURIComponent(id)}`));
+  }
+
+  events(sessionId: string, query: EventQuery): Promise<EventPage> {
+    return firstValueFrom(
+      this.http.get<EventPage>(`/api/sessions/${encodeURIComponent(sessionId)}/events`, {
+        params: params({ ...query, hideNoise: query.hideNoise ? 1 : 0 }),
+      }),
+    );
+  }
+
+  body(eventId: number): Promise<EventBody> {
+    return firstValueFrom(this.http.get<EventBody>(`/api/events/${eventId}/body`));
+  }
+
+  search(q: string): Promise<SearchHit[]> {
+    return firstValueFrom(this.http.get<SearchHit[]>('/api/search', { params: params({ q, limit: 200 }) }));
+  }
+
+  async reindex(): Promise<void> {
+    if (this.reindexing()) return;
+    this.reindexing.set(true);
+    try {
+      await firstValueFrom(this.http.post('/api/reindex', null));
+      this.revision.update((n) => n + 1);
+    } finally {
+      this.reindexing.set(false);
+    }
+  }
+}
