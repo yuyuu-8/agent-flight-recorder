@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 /** Bump when the schema or the normalizer changes; the index is then rebuilt. */
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 const DDL = `
 CREATE TABLE files (
@@ -108,6 +108,7 @@ CREATE TABLE file_ops (
 );
 CREATE INDEX file_ops_by_session ON file_ops(session_id, path);
 CREATE INDEX file_ops_by_file ON file_ops(file_id);
+CREATE INDEX file_ops_by_call ON file_ops(session_id, tool_use_id);
 
 CREATE TABLE usage (
   session_id  TEXT NOT NULL,

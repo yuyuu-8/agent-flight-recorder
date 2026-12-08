@@ -181,3 +181,36 @@ export interface Timeline {
   /** Prompt size of each main-agent reply, in tokens: what the model had in context. */
   context: { ts: number; tokens: number }[];
 }
+
+export type FindingKind =
+  | 'repeat'
+  | 'error_streak'
+  | 'correction'
+  | 'denied'
+  | 'revert'
+  | 'thrash'
+  | 'reread';
+
+export interface Finding {
+  kind: FindingKind;
+  /** 1 is worth a look, 3 is a strong sign that the run went wrong here. */
+  severity: 1 | 2 | 3;
+  /** The event to open: where the pattern starts. */
+  eventId: number;
+  agentId: string | null;
+  ts: number;
+  title: string;
+  detail: string;
+}
+
+export interface Analysis {
+  /** In session order. */
+  findings: Finding[];
+  /**
+   * The stretch where the signals are densest, anchored at its first finding.
+   * A place to start reading, not a verdict on the cause.
+   */
+  hotspot: { eventId: number; agentId: string | null; ts: number; signals: number; calls: number } | null;
+  /** What the user said right after stopping the agent: usually context it was missing. */
+  corrections: { eventId: number; ts: number; text: string }[];
+}
