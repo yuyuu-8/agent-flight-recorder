@@ -15,8 +15,12 @@ Working now:
 - line diff for `Edit`, `MultiEdit` and `Write` calls
 - live tail: a running session grows on screen as Claude Code writes it
 - review: trouble signals per session (repeated calls with no change in between, failures in a row, denials, undone edits, many edits to one file in a turn, files reread after a compaction, corrections from the user) and a suggested place to start reading
+- compare: tick two sessions in the list to see their metrics, tools, changed files and aligned steps side by side
+- export: one session as a single HTML file with no scripts, with secrets, e-mail addresses and home paths masked
 
-Planned: comparing two runs, shareable export, an optional model-written summary of a failed run.
+Planned: an optional model-written summary of a failed run, cost estimates for sessions without a cost record.
+
+Masking in exports is pattern-based and can miss things. Read an exported file before you share it.
 
 The review is heuristic. It points at places worth reading and does not claim to know the cause.
 
@@ -35,6 +39,12 @@ For UI work, run `npm run serve` and `npm run web` side by side; the Angular dev
 ```sh
 npm test            # core tests
 npm run typecheck   # core and server
+```
+
+Export a session without opening the viewer (the id can be shortened to its first characters):
+
+```sh
+npm run afr -- export 0f2bc62f -o run.html
 ```
 
 Options: `--root <dir>` for a different transcripts directory, `--db <file>` for the index location (default `~/.cache/agent-flight-recorder/index.db`), `--port <n>`.
