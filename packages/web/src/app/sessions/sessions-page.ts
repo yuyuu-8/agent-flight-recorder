@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, input, resource } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router, RouterLink } from '@angular/router';
+import { auditTime } from 'rxjs';
 import type { SessionSort } from '@afr/api';
 import { Api } from '../api';
 import * as fmt from '../fmt';
+import { Live } from '../live';
 
 const SORTS: { value: SessionSort; label: string }[] = [
   { value: 'recent', label: 'Last active' },
@@ -41,6 +44,16 @@ export class SessionsPage {
     params: () => ({ project: this.project(), q: this.q(), sort: this.sort(), revision: this.api.revision() }),
     loader: ({ params }) => this.api.sessions(params),
   });
+
+  constructor() {
+    // Running sessions keep growing; refresh the numbers, but not on every single write.
+    inject(Live)
+      .sessionUpdated.pipe(auditTime(2000), takeUntilDestroyed())
+      .subscribe(() => {
+        this.sessions.reload();
+        this.projects.reload();
+      });
+  }
 
   protected readonly totalSessions = computed(() => (this.projects.value() ?? []).reduce((n, p) => n + p.sessionCount, 0));
 

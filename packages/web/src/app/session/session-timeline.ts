@@ -121,6 +121,7 @@ export interface TimelinePick {
   styleUrl: './session-timeline.scss',
 })
 export class SessionTimeline {
+  readonly sessionId = input.required<string>();
   readonly data = input.required<Timeline>();
   /** Wall-clock range of the log rows currently on screen. */
   readonly visible = input<{ from: number; to: number } | null>(null);
@@ -188,9 +189,9 @@ export class SessionTimeline {
       });
     });
 
-    // A new session starts unzoomed.
+    // A new session starts unzoomed; live updates to the same session keep the zoom.
     effect(() => {
-      this.data();
+      this.sessionId();
       this.view.set(null);
     });
 

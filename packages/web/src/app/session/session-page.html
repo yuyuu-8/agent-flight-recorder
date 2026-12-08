@@ -5,7 +5,12 @@
     <a class="back" routerLink="/" aria-label="All sessions">←</a>
     @if (detail.value(); as d) {
       <div class="titles">
-        <h1 [title]="d.title">{{ d.title }}</h1>
+        <h1 [title]="d.title">
+          {{ d.title }}
+          @if (live()) {
+            <span class="live" title="This session is still running; new events appear as they are written.">Live</span>
+          }
+        </h1>
         <div class="muted sub">
           <span [title]="d.cwd ?? ''">{{ fmt.projectLabel(d.cwd, d.projectDir) }}</span>
           @if (d.gitBranch && d.gitBranch !== 'HEAD') {
@@ -44,6 +49,7 @@
 
   @if (hasTimeline()) {
     <app-session-timeline
+      [sessionId]="id()"
       [data]="timeline.value()!"
       [visible]="visibleTs()"
       [selectedTs]="selected()?.ts ?? null"

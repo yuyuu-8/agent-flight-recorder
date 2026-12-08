@@ -14,10 +14,13 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { RouterLink } from '@angular/router';
+import { auditTime, filter } from 'rxjs';
 import type { EventRow } from '@afr/api';
 import { Api } from '../api';
 import * as fmt from '../fmt';
+import { Live } from '../live';
 import { EventDetail } from './event-detail';
 import { FLAG_LABELS, kindLabel } from './kinds';
 import { SessionTimeline, type TimelinePick } from './session-timeline';
@@ -78,6 +81,9 @@ export class SessionPage {
   protected readonly editedFiles = computed(() => (this.detail.value()?.files ?? []).filter((f) => f.edits + f.writes > 0));
   protected readonly readOnlyFiles = computed(() => (this.detail.value()?.files ?? []).filter((f) => f.edits + f.writes === 0));
 
+  /** True once this session has grown while the page was open. */
+  protected readonly live = signal(false);
+
   private requested = new Set<number>();
   /** An event to open once the log for another agent has loaded. */
   private pendingOpen: number | null = null;
@@ -86,8 +92,17 @@ export class SessionPage {
   private generation = 0;
 
   constructor() {
+    inject(Live)
+      .sessionUpdated.pipe(
+        filter((sessionId) => sessionId === this.id()),
+        auditTime(400),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => void this.refreshTail());
+
     effect(() => {
       const id = this.id();
+      untracked(() => this.live.set(false));
       const agent = this.agent();
       const hideNoise = this.hideNoise();
       const e = this.e();
@@ -101,6 +116,38 @@ export class SessionPage {
         void this.reload(id, agent, hideNoise, locate);
       });
     });
+  }
+
+  /** Appends events that arrived since the log was loaded, following the tail if the reader is at the bottom. */
+  private async refreshTail(): Promise<void> {
+    const generation = this.generation;
+    const viewport = this.viewport();
+    const atBottom = !!viewport && viewport.measureScrollOffset('bottom') < ROW_HEIGHT * 2;
+    const known = this.rows().length;
+    // Refetch from the last page that was incomplete: its rows may have changed too (a call got its result).
+    let offset = Math.floor(Math.max(0, known - 1) / PAGE) * PAGE;
+    try {
+      for (;;) {
+        const page = await this.api.events(this.id(), { agent: this.agent(), hideNoise: this.hideNoise(), offset, limit: PAGE });
+        if (generation !== this.generation) return;
+        const rows = this.rows().slice();
+        rows.length = page.total;
+        page.items.forEach((row, i) => (rows[offset + i] = row));
+        this.requested.add(offset / PAGE);
+        this.rows.set(rows);
+        offset += PAGE;
+        if (offset >= page.total || page.items.length === 0) break;
+      }
+    } catch {
+      return; // the next update will try again
+    }
+    this.live.set(true);
+    this.detail.reload();
+    this.timeline.reload();
+    const selected = this.selected();
+    if (selected) this.selected.set(this.rows().find((row) => row?.id === selected.id) ?? selected);
+    if (atBottom && this.rows().length > known) this.scrollTo(this.rows().length + 20);
+    else this.updateVisible();
   }
 
   private async reload(id: string, agent: string, hideNoise: boolean, locate: number | null): Promise<void> {
