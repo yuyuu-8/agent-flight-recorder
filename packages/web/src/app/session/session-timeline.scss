@@ -1,0 +1,100 @@
+:host {
+  display: block;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 6px 12px 4px;
+  font-size: 12px;
+
+  button {
+    padding: 1px 8px;
+  }
+}
+
+.item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.swatch {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.shape {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+
+  &.prompt {
+    width: 0;
+    height: 0;
+    border: 4px solid transparent;
+    border-top: 7px solid var(--text);
+    border-bottom: 0;
+  }
+
+  &.interrupt {
+    background: var(--err);
+    transform: rotate(45deg) scale(0.85);
+  }
+
+  &.denied {
+    background: var(--err);
+  }
+
+  &.compaction {
+    width: 0;
+    height: 12px;
+    border-left: 2px dashed var(--muted);
+  }
+}
+
+.spacer {
+  flex: 1;
+}
+
+.plot {
+  position: relative;
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  touch-action: none;
+}
+
+.context-label {
+  position: absolute;
+  left: 6px;
+  bottom: 22px;
+  font-size: 10px;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.tip {
+  position: absolute;
+  z-index: 5;
+  width: 220px;
+  padding: 6px 8px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.tip-title {
+  font-weight: 600;
+}

@@ -20,13 +20,14 @@ import { Api } from '../api';
 import * as fmt from '../fmt';
 import { EventDetail } from './event-detail';
 import { FLAG_LABELS, kindLabel } from './kinds';
+import { SessionTimeline, type TimelinePick } from './session-timeline';
 
 const PAGE = 200;
 export const ROW_HEIGHT = 26;
 
 @Component({
   selector: 'app-session-page',
-  imports: [ScrollingModule, RouterLink, EventDetail],
+  imports: [ScrollingModule, RouterLink, EventDetail, SessionTimeline],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './session-page.html',
   styleUrl: './session-page.scss',
@@ -51,6 +52,17 @@ export class SessionPage {
     loader: ({ params }) => this.api.session(params.id),
   });
 
+  protected readonly timeline = resource({
+    params: () => ({ id: this.id(), revision: this.api.revision() }),
+    loader: ({ params }) => this.api.timeline(params.id),
+  });
+  protected readonly hasTimeline = computed(() => {
+    const t = this.timeline.value();
+    return !!t && t.calls.length + t.marks.length > 0;
+  });
+  /** Wall-clock range of the rows on screen, for the timeline's window marker. */
+  protected readonly visibleTs = signal<{ from: number; to: number } | null>(null);
+
   protected readonly agent = linkedSignal(() => this.a() ?? 'main');
   protected readonly hideNoise = signal(true);
 
@@ -67,6 +79,9 @@ export class SessionPage {
   protected readonly readOnlyFiles = computed(() => (this.detail.value()?.files ?? []).filter((f) => f.edits + f.writes === 0));
 
   private requested = new Set<number>();
+  /** An event to open once the log for another agent has loaded. */
+  private pendingOpen: number | null = null;
+  private handledE: string | undefined;
   /** Bumped whenever the log is replaced, so late responses for the old log are dropped. */
   private generation = 0;
 
@@ -75,9 +90,16 @@ export class SessionPage {
       const id = this.id();
       const agent = this.agent();
       const hideNoise = this.hideNoise();
-      const open = Number(this.e());
+      const e = this.e();
       this.api.revision();
-      untracked(() => void this.reload(id, agent, hideNoise, Number.isInteger(open) ? open : (this.selected()?.id ?? null)));
+      untracked(() => {
+        // The event named in the URL is opened once; later reloads keep the current selection.
+        const fromUrl = e !== this.handledE && Number.isInteger(Number(e)) ? Number(e) : null;
+        this.handledE = e;
+        const locate = this.pendingOpen ?? fromUrl ?? this.selected()?.id ?? null;
+        this.pendingOpen = null;
+        void this.reload(id, agent, hideNoise, locate);
+      });
     });
   }
 
@@ -136,8 +158,31 @@ export class SessionPage {
   }
 
   protected onScroll(): void {
-    const range = this.viewport()?.getRenderedRange();
-    if (range) void this.ensureRange(range.start, range.end);
+    const viewport = this.viewport();
+    if (!viewport) return;
+    const range = viewport.getRenderedRange();
+    void this.ensureRange(range.start, range.end).then(() => this.updateVisible());
+    this.updateVisible();
+  }
+
+  private updateVisible(): void {
+    const viewport = this.viewport();
+    const rows = this.rows();
+    if (!viewport || rows.length === 0) return this.visibleTs.set(null);
+    const first = Math.floor(viewport.measureScrollOffset() / ROW_HEIGHT);
+    const last = Math.min(rows.length - 1, first + Math.ceil(viewport.getViewportSize() / ROW_HEIGHT));
+    const from = rows[first]?.ts;
+    const to = rows[last]?.ts;
+    if (from !== undefined && to !== undefined) this.visibleTs.set({ from, to });
+  }
+
+  /** Opens an event picked on the timeline, switching the log to its agent when needed. */
+  protected openFromTimeline(pick: TimelinePick): void {
+    const agent = this.agent();
+    const shown = agent === 'all' || (agent === 'main' ? pick.agentId === null : agent === pick.agentId);
+    if (shown) return void this.jumpTo(pick.eventId);
+    this.pendingOpen = pick.eventId;
+    this.agent.set(pick.agentId ?? 'main');
   }
 
   private scrollTo(index: number): void {
@@ -148,6 +193,7 @@ export class SessionPage {
         if (!viewport) return;
         const offset = index * ROW_HEIGHT - viewport.getViewportSize() / 3;
         viewport.scrollToOffset(Math.max(0, offset));
+        this.updateVisible();
       },
       { injector: this.injector },
     );

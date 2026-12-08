@@ -42,6 +42,17 @@
     }
   </header>
 
+  @if (hasTimeline()) {
+    <app-session-timeline
+      [data]="timeline.value()!"
+      [visible]="visibleTs()"
+      [selectedTs]="selected()?.ts ?? null"
+      (pick)="openFromTimeline($event)"
+    />
+  } @else {
+    <div></div>
+  }
+
   <div class="split">
     <section class="log">
       <div class="toolbar">

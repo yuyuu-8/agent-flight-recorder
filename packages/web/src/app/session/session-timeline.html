@@ -1,0 +1,48 @@
+<div class="legend">
+  @for (item of legend; track item.key) {
+    <span class="item"><span class="swatch" [style.background]="colors()[item.key]"></span>{{ item.label }}</span>
+  }
+  <span class="item"><span class="shape prompt"></span>Prompt</span>
+  <span class="item"><span class="shape interrupt"></span>Interrupted</span>
+  <span class="item"><span class="shape denied"></span>Denied</span>
+  <span class="item"><span class="shape compaction"></span>Compaction</span>
+  <span class="spacer"></span>
+  @if (squeezed()) {
+    <span class="muted" title="Dotted lines mark the pauses. Times on the axis stay real.">Pauses over 1 min are squeezed</span>
+  }
+  @if (zoomed()) {
+    <button type="button" (click)="reset()">Show whole session</button>
+  } @else {
+    <span class="muted">Scroll to zoom</span>
+  }
+</div>
+<div class="plot" [style.height.px]="height()">
+  <canvas
+    #canvas
+    role="img"
+    [attr.aria-label]="summary()"
+    [style.height.px]="height()"
+    (pointermove)="onMove($event)"
+    (pointerdown)="onDown($event)"
+    (pointerup)="onUp($event)"
+    (pointerleave)="hover.set(null)"
+    (dblclick)="reset()"
+  ></canvas>
+  @if (maxContext() > 0) {
+    <span class="context-label">Context size, peak {{ fmt.compact(maxContext()) }} tokens</span>
+  }
+  @if (hover(); as h) {
+    <div class="tip" [style.left.px]="h.x < 0 ? 0 : h.x" [style.top.px]="h.y + 14">
+      @if (h.title) {
+        <div class="tip-title">{{ h.title }}</div>
+      }
+      @if (h.detail) {
+        <div>{{ h.detail }}</div>
+      }
+      <div class="muted">{{ h.time }}</div>
+      @if (h.context) {
+        <div class="muted">{{ h.context }}</div>
+      }
+    </div>
+  }
+</div>
