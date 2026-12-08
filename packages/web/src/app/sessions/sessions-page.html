@@ -1,0 +1,98 @@
+<nav class="projects" aria-label="Projects">
+  <a class="project" [class.active]="!project()" routerLink="/" [queryParams]="{ project: null }" queryParamsHandling="merge">
+    <span class="name">All projects</span>
+    <span class="num muted">{{ totalSessions() }}</span>
+  </a>
+  @for (p of projects.value(); track p.projectDir) {
+    <a
+      class="project"
+      [class.active]="project() === p.projectDir"
+      routerLink="/"
+      [queryParams]="{ project: p.projectDir }"
+      queryParamsHandling="merge"
+      [title]="p.cwd ?? p.projectDir"
+    >
+      <span class="name">{{ fmt.projectLabel(p.cwd, p.projectDir) }}</span>
+      <span class="num muted">{{ p.sessionCount }}</span>
+    </a>
+  }
+</nav>
+
+<section class="list">
+  <div class="toolbar">
+    <input
+      #filter
+      type="search"
+      placeholder="Filter by title, folder or branch"
+      aria-label="Filter sessions"
+      [value]="q() ?? ''"
+      (input)="setQuery({ q: filter.value || null })"
+    />
+    <label class="sort">
+      <span class="muted">Sort by</span>
+      <select #sortBy [value]="activeSort()" (change)="setQuery({ sort: sortBy.value === 'recent' ? null : sortBy.value })">
+        @for (s of sorts; track s.value) {
+          <option [value]="s.value" [selected]="s.value === activeSort()">{{ s.label }}</option>
+        }
+      </select>
+    </label>
+    @if (sessions.value(); as page) {
+      <span class="muted">
+        {{ page.items.length < page.total ? 'First ' + page.items.length + ' of ' + page.total : page.total }}
+        {{ page.total === 1 ? 'session' : 'sessions' }}
+      </span>
+    }
+  </div>
+
+  @if (sessions.error()) {
+    <p class="empty err">Could not load sessions. Is the server running? Start it with <code>npm run serve</code>.</p>
+  } @else if (sessions.value(); as page) {
+    @if (page.items.length === 0) {
+      <p class="empty">
+        {{ q() || project() ? 'No sessions match this filter.' : 'No sessions indexed yet. Run a Claude Code session, then press Refresh.' }}
+      </p>
+    } @else {
+      <table>
+        <thead>
+          <tr>
+            <th>Session</th>
+            <th>Last active</th>
+            <th class="num">Span</th>
+            <th class="num">Prompts</th>
+            <th class="num">Tool calls</th>
+            <th class="num">Errors</th>
+            <th class="num">Tokens</th>
+            <th class="num">Cost</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (s of page.items; track s.id) {
+            <tr>
+              <td class="title">
+                <a [routerLink]="['/s', s.id]">{{ s.title }}</a>
+                <div class="muted sub">
+                  {{ fmt.projectLabel(s.cwd, s.projectDir) }}
+                  @if (s.gitBranch && s.gitBranch !== 'HEAD') {
+                    · {{ s.gitBranch }}
+                  }
+                  @if (s.agentCount) {
+                    · {{ s.agentCount }} {{ s.agentCount === 1 ? 'subagent' : 'subagents' }}
+                  }
+                </div>
+              </td>
+              <td class="nowrap">{{ fmt.dayTime(s.endedAt) }}</td>
+              <td class="num">{{ fmt.span(s.startedAt, s.endedAt) }}</td>
+              <td class="num">{{ s.promptCount }}</td>
+              <td class="num">{{ fmt.count(s.toolCount) }}</td>
+              <td class="num" [class.err]="s.errorCount > 0">{{ s.errorCount || '' }}</td>
+              <td class="num" [title]="fmt.count(tokens(s)) + ' tokens, cache reads included'">{{ fmt.compact(tokens(s)) }}</td>
+              <td class="num">{{ fmt.cost(s.costUsd) }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+  } @else {
+    <p class="empty">Loading…</p>
+  }
+</section>
