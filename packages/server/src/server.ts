@@ -8,6 +8,8 @@ import {
   eventIndex,
   exportSessionHtml,
   getAnalysis,
+  getContextAt,
+  getContextBlob,
   getEventBody,
   getSession,
   getSteps,
@@ -127,6 +129,19 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
     const id = int((req.params as { id: string }).id);
     const body = id === undefined ? null : await getEventBody(db, id);
     return body ?? reply.code(404).send({ error: 'Event not found, or its transcript changed since indexing.' });
+  });
+
+  app.get('/api/events/:id/context', async (req, reply) => {
+    const id = int((req.params as { id: string }).id);
+    const context = id === undefined ? null : getContextAt(db, id);
+    return context ?? reply.code(404).send({ error: 'This transcript has no request log.' });
+  });
+
+  app.get('/api/context/:fileId/:hash', async (req, reply) => {
+    const { fileId, hash } = req.params as { fileId: string; hash: string };
+    const file = int(fileId);
+    const blob = file === undefined ? null : getContextBlob(db, file, hash);
+    return blob ?? reply.code(404).send({ error: 'Message not found, or its transcript changed since indexing.' });
   });
 
   app.get('/api/search', async (req) => {

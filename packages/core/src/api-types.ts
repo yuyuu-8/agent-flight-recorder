@@ -223,3 +223,53 @@ export interface Step {
   target: string;
   failed: boolean;
 }
+
+/** One message of a request, in the order the model received it. */
+export interface ContextMessage {
+  index: number;
+  hash: string;
+  role: 'user' | 'assistant' | 'system' | null;
+  /** blob: stored in the request log; transcript: a conversation turn; unknown: could not be matched. */
+  source: 'blob' | 'transcript' | 'unknown';
+  /** Size of the content in bytes or characters: a rough stand-in for tokens. Images count as nothing. */
+  bytes: number;
+  /** First event of the turn, for transcript messages. */
+  eventId: number | null;
+  preview: string;
+  /** Appended by this request rather than carried over from the previous one. */
+  isNew: boolean;
+}
+
+export interface ContextTool {
+  name: string;
+  bytes: number;
+}
+
+/** What one request to the model contained. */
+export interface ContextSnapshot {
+  eventId: number;
+  fileId: number;
+  agentId: string | null;
+  requestId: string;
+  requestIndex: number;
+  requestCount: number;
+  ts: number;
+  model: string | null;
+  effort: string | null;
+  maxTokens: number | null;
+  thinking: string | null;
+  querySource: string | null;
+  systemBytes: number;
+  systemParts: number;
+  tools: ContextTool[];
+  messages: ContextMessage[];
+  /** Messages of the previous request that this one no longer sends. */
+  dropped: number;
+}
+
+export interface ContextBlob {
+  hash: string;
+  role: string | null;
+  text: string;
+  truncated: boolean;
+}
