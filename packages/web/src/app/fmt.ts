@@ -59,3 +59,9 @@ export function projectLabel(cwd: string | null, projectDir: string): string {
 export function shortPath(path: string, cwd: string | null): string {
   return cwd && path.startsWith(cwd + '/') ? path.slice(cwd.length + 1) : path;
 }
+
+export function bytes(n: number): string {
+  if (n < 1000) return `${n} B`;
+  if (n < 1e6) return `${(n / 1e3).toFixed(n < 1e4 ? 1 : 0)} kB`;
+  return `${(n / 1e6).toFixed(n < 1e7 ? 1 : 0)} MB`;
+}

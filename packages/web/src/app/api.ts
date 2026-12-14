@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import type { Analysis, EventBody, EventPage, ProjectSummary, SearchHit, SessionDetail, SessionPage, SessionSort, Step, Timeline } from '@afr/api';
+import type { Analysis, ContextBlob, ContextSnapshot, EventBody, EventPage, ProjectSummary, SearchHit, SessionDetail, SessionPage, SessionSort, Step, Timeline } from '@afr/api';
 import { firstValueFrom } from 'rxjs';
 
 export interface SessionQuery {
@@ -67,6 +67,14 @@ export class Api {
 
   body(eventId: number): Promise<EventBody> {
     return firstValueFrom(this.http.get<EventBody>(`/api/events/${eventId}/body`));
+  }
+
+  context(eventId: number): Promise<ContextSnapshot> {
+    return firstValueFrom(this.http.get<ContextSnapshot>(`/api/events/${eventId}/context`));
+  }
+
+  contextBlob(fileId: number, hash: string): Promise<ContextBlob> {
+    return firstValueFrom(this.http.get<ContextBlob>(`/api/context/${fileId}/${encodeURIComponent(hash)}`));
   }
 
   search(q: string): Promise<SearchHit[]> {

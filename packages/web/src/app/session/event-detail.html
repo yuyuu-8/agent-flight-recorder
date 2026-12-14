@@ -23,10 +23,16 @@
       · subagent {{ r.agentId.slice(0, 8) }}
     }
   </div>
+  <div class="tabs" role="tablist" aria-label="Event views">
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'event'" (click)="tab.set('event')">Event</button>
+    <button type="button" role="tab" [attr.aria-selected]="tab() === 'context'" title="What the model was sent at this point" (click)="tab.set('context')">Context</button>
+  </div>
 </header>
 
 <div class="body">
-  @if (isTool()) {
+  @if (tab() === 'context') {
+    <app-context-panel [eventId]="r.id" (jump)="jump.emit($event)" />
+  } @else if (isTool()) {
     <h3>Input</h3>
     @if (fields(); as list) {
       @for (field of list; track field.name) {

@@ -1,0 +1,108 @@
+@if (context.value(); as ctx) {
+  <p class="request">
+    Request {{ fmt.count(ctx.requestIndex + 1) }} of {{ fmt.count(ctx.requestCount) }}
+    @if (ctx.model) {
+      · <span class="mono">{{ ctx.model }}</span>
+    }
+    @if (ctx.effort) {
+      · effort {{ ctx.effort }}
+    }
+    @if (ctx.thinking) {
+      · thinking {{ ctx.thinking }}
+    }
+    @if (ctx.maxTokens) {
+      · up to {{ fmt.compact(ctx.maxTokens) }} output tokens
+    }
+  </p>
+  <p class="muted">{{ fmt.fullTime(ctx.ts) }} · {{ ctx.querySource ?? 'unknown source' }}</p>
+
+  <h3>Sent to the model</h3>
+  <table class="parts">
+    <tbody>
+      @for (part of parts(); track part.label) {
+        <tr>
+          <th scope="row">
+            {{ part.label }}
+            <span class="muted">{{ part.detail }}</span>
+          </th>
+          <td class="num">{{ fmt.bytes(part.bytes) }}</td>
+          <td class="bar" aria-hidden="true"><span [style.width.%]="part.share * 100"></span></td>
+        </tr>
+      }
+    </tbody>
+    <tfoot>
+      <tr>
+        <th scope="row">Total</th>
+        <td class="num">{{ fmt.bytes(total()) }}</td>
+        <td></td>
+      </tr>
+    </tfoot>
+  </table>
+  <p class="muted note">Sizes count stored text and leave out images: a guide to proportions, not a token count.</p>
+  @if (ctx.dropped > 0) {
+    <p class="callout">
+      This request left out {{ fmt.count(ctx.dropped) }} {{ ctx.dropped === 1 ? 'message' : 'messages' }} the previous one still sent: the context was compacted or trimmed here.
+    </p>
+  }
+
+  <details>
+    <summary>Tools ({{ ctx.tools.length }})</summary>
+    <ul class="tools">
+      @for (tool of sortedTools(); track tool.name) {
+        <li><span class="mono">{{ tool.name }}</span> <span class="muted">{{ fmt.bytes(tool.bytes) }}</span></li>
+      }
+    </ul>
+  </details>
+
+  <div class="list-head">
+    <h3>Messages ({{ fmt.count(ctx.messages.length) }})</h3>
+    <label><input type="checkbox" [checked]="notesOnly()" (change)="notesOnly.set($any($event.target).checked)" /> Harness notes only</label>
+  </div>
+  @if (hidden() > 0) {
+    <button type="button" class="more" (click)="showAll.set(true)">Show {{ fmt.count(hidden()) }} earlier</button>
+  }
+  <ol class="messages">
+    @for (message of visible(); track message.index) {
+      <li>
+        <button
+          type="button"
+          class="message"
+          [class.new]="message.isNew"
+          [disabled]="message.source === 'unknown'"
+          [attr.aria-expanded]="message.source === 'blob' && message.eventId === null ? open() === message.hash : null"
+          [title]="message.eventId !== null ? 'Show in the log' : message.source === 'blob' ? 'Read the full message' : 'Could not be matched to the transcript'"
+          (click)="pick(message)"
+        >
+          <span class="muted idx">{{ message.index + 1 }}</span>
+          <span [class]="'role ' + (message.role ?? 'none')">{{ roleLabel(message) }}</span>
+          <span class="preview">{{ message.preview || (message.source === 'unknown' ? 'not matched' : '—') }}</span>
+          @if (message.isNew) {
+            <span class="tag">new</span>
+          }
+          <span class="muted size">{{ message.bytes ? fmt.bytes(message.bytes) : '' }}</span>
+        </button>
+        @if (open() === message.hash) {
+          @if (blob.value(); as body) {
+            <pre>{{ body.text }}</pre>
+            @if (body.truncated) {
+              <p class="muted">Showing the first 200,000 characters.</p>
+            }
+          } @else if (blob.error()) {
+            <p class="err">This message is no longer in the transcript.</p>
+          } @else {
+            <p class="muted">Loading…</p>
+          }
+        }
+      </li>
+    } @empty {
+      <li class="muted">No messages.</li>
+    }
+  </ol>
+  @if (unmatched() > 0) {
+    <p class="muted note">{{ unmatched() }} {{ unmatched() === 1 ? 'message' : 'messages' }} could not be matched to the transcript.</p>
+  }
+} @else if (context.error()) {
+  <p class="muted">This transcript has no request log, so the context at this point is unknown. Claude Code started keeping one in recent versions.</p>
+} @else {
+  <p class="muted">Loading…</p>
+}

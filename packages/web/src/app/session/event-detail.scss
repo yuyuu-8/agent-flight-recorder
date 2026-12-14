@@ -135,3 +135,24 @@ p {
   color: var(--muted);
   user-select: none;
 }
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin: 8px 0 -4px;
+
+  button {
+    padding: 3px 10px;
+    border: 1px solid transparent;
+    border-radius: 6px;
+    background: none;
+    color: var(--muted);
+    cursor: pointer;
+
+    &[aria-selected='true'] {
+      border-color: var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+    }
+  }
+}

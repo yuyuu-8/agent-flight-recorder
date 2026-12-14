@@ -1,6 +1,7 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, input, output, resource, signal } from '@angular/core';
 import type { EventBody, EventRow } from '@afr/api';
 import { Api } from '../api';
+import { ContextPanel } from './context-panel';
 import * as fmt from '../fmt';
 import { toolDiffs } from './diff';
 import { FLAG_LABELS, kindLabel } from './kinds';
@@ -33,6 +34,7 @@ function toFields(input: Record<string, unknown>, skip: Set<string> | null): Fie
 @Component({
   selector: 'app-event-detail',
   changeDetection: ChangeDetectionStrategy.OnPush,
+  imports: [ContextPanel],
   templateUrl: './event-detail.html',
   styleUrl: './event-detail.scss',
 })
@@ -44,6 +46,9 @@ export class EventDetail {
 
   private readonly api = inject(Api);
   protected readonly fmt = fmt;
+
+  /** Which view of the event is open; it stays put while moving through the log. */
+  protected readonly tab = signal<'event' | 'context'>('event');
 
   protected readonly isTool = computed(() => this.row().kind === 'tool_use' || this.row().kind === 'tool_result');
   protected readonly label = computed(() => {
