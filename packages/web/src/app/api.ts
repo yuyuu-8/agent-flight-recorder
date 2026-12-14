@@ -1,6 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable, signal } from '@angular/core';
-import type { Analysis, ContextBlob, ContextSnapshot, EventBody, EventPage, ProjectSummary, SearchHit, SessionDetail, SessionPage, SessionSort, Step, Timeline } from '@afr/api';
+import type { AiReview, AiReviewEstimate, Analysis, ContextBlob, ContextSnapshot, EventBody, EventPage, ProjectSummary, SearchHit, SessionDetail, SessionPage, SessionSort, Step, Timeline } from '@afr/api';
 import { firstValueFrom } from 'rxjs';
 
 export interface SessionQuery {
@@ -67,6 +67,14 @@ export class Api {
 
   body(eventId: number): Promise<EventBody> {
     return firstValueFrom(this.http.get<EventBody>(`/api/events/${eventId}/body`));
+  }
+
+  aiReview(sessionId: string): Promise<AiReviewEstimate> {
+    return firstValueFrom(this.http.get<AiReviewEstimate>(`/api/sessions/${encodeURIComponent(sessionId)}/ai-review`));
+  }
+
+  runAiReview(sessionId: string): Promise<AiReview> {
+    return firstValueFrom(this.http.post<AiReview>(`/api/sessions/${encodeURIComponent(sessionId)}/ai-review`, null));
   }
 
   context(eventId: number): Promise<ContextSnapshot> {

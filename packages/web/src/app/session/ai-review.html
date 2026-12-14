@@ -1,0 +1,65 @@
+<h2>Model review</h2>
+@if (review(); as r) {
+  <p class="verdict" [class]="'verdict ' + r.verdict">{{ verdict() }}</p>
+  <p>{{ r.summary }}</p>
+
+  @if (r.turningPoints.length) {
+    <h3>Where it turned</h3>
+    <ol class="points">
+      @for (point of r.turningPoints; track $index) {
+        <li>
+          @if (point.eventId !== null) {
+            <button type="button" class="point" title="Show in the log" (click)="jump.emit(point.eventId)">{{ point.title }}</button>
+          } @else {
+            <strong>{{ point.title }}</strong>
+          }
+          <span class="detail">{{ point.detail }}</span>
+        </li>
+      }
+    </ol>
+  }
+  @if (r.missingContext.length) {
+    <h3>What the agent was missing</h3>
+    <ul>
+      @for (item of r.missingContext; track $index) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  }
+  @if (r.advice.length) {
+    <h3>Next time</h3>
+    <ul>
+      @for (item of r.advice; track $index) {
+        <li>{{ item }}</li>
+      }
+    </ul>
+  }
+
+  <p class="muted note">
+    Written by {{ r.model }} on {{ fmt.dayTime(r.createdAt) }} from {{ fmt.count(r.digest.events) }} events@if (r.digest.folded) {<span>, {{ fmt.count(r.digest.folded) }} of them folded into summaries</span>}@if (r.digest.truncated) {<span>, with the middle of the session cut to fit</span>}.
+    {{ fmt.compact(r.usage.inputTokens) }} tokens in, {{ fmt.compact(r.usage.outputTokens) }} out. A model's reading of the run, not a verdict.
+  </p>
+  @if (stale()) {
+    <p class="muted note">The session has grown since this was written.</p>
+  }
+}
+
+@if (running()) {
+  <p class="muted" role="status">Reading the session. This can take a minute or two.</p>
+} @else if (estimate.value(); as e) {
+  @if (!review()) {
+    <p>
+      Ask Claude where this run went wrong and what the agent was missing.
+    </p>
+    <p class="muted note">
+      Sends a digest of the session to the Claude API with your key: about {{ fmt.compact(tokens()) }} tokens to {{ e.model }}. Secrets are masked by pattern, which can miss
+      things.@if (e.folded) {<span> {{ fmt.count(e.folded) }} quiet steps are folded into summaries to fit.</span>}
+    </p>
+  }
+  <button type="button" class="run" (click)="run()">{{ review() ? 'Review again' : 'Review with Claude' }}</button>
+} @else if (estimate.error()) {
+  <p class="muted">Model review is not available in this viewer.</p>
+}
+@if (error(); as message) {
+  <p class="err" role="alert">{{ message }}</p>
+}

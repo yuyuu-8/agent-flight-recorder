@@ -1,0 +1,89 @@
+:host {
+  display: block;
+}
+
+h2 {
+  margin: 18px 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+h3 {
+  margin: 12px 0 4px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+p {
+  margin: 0 0 6px;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding-left: 18px;
+}
+
+li {
+  margin-bottom: 4px;
+}
+
+.verdict {
+  font-weight: 600;
+
+  &.went_wrong {
+    color: var(--err);
+  }
+
+  &.recovered {
+    color: var(--warn);
+  }
+
+  &.went_well {
+    color: var(--ok);
+  }
+}
+
+.point {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.detail {
+  display: block;
+}
+
+.note {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+.run {
+  margin-top: 4px;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--panel);
+  cursor: pointer;
+
+  &:hover {
+    background: var(--panel-2);
+  }
+}
+
+.err {
+  margin-top: 6px;
+  color: var(--err);
+}

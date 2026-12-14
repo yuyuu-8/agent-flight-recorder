@@ -21,6 +21,7 @@ import type { EventRow, Finding } from '@afr/api';
 import { Api } from '../api';
 import * as fmt from '../fmt';
 import { Live } from '../live';
+import { AiReviewPanel } from './ai-review';
 import { EventDetail } from './event-detail';
 import { FLAG_LABELS, kindLabel } from './kinds';
 import { SessionTimeline, type TimelinePick } from './session-timeline';
@@ -30,7 +31,7 @@ export const ROW_HEIGHT = 26;
 
 @Component({
   selector: 'app-session-page',
-  imports: [ScrollingModule, RouterLink, EventDetail, SessionTimeline],
+  imports: [ScrollingModule, RouterLink, EventDetail, SessionTimeline, AiReviewPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './session-page.html',
   styleUrl: './session-page.scss',

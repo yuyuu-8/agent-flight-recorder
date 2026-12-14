@@ -46,9 +46,9 @@
           <dt>Tokens</dt>
           <dd>{{ fmt.compact(tokens()) }}</dd>
         </div>
-        <div [title]="d.costUsd === null ? 'This transcript has no cost record.' : ''">
+        <div [title]="d.costUsd === null ? 'No cost record, and no known price for these models.' : d.costEstimated ? 'Estimated from token counts at list prices: this transcript has no cost record.' : ''">
           <dt>Cost</dt>
-          <dd>{{ fmt.cost(d.costUsd) }}</dd>
+          <dd>{{ fmt.cost(d.costUsd, d.costEstimated) }}</dd>
         </div>
       </dl>
     }
@@ -189,6 +189,8 @@
               <p class="muted note">Signals are heuristics. They mark places worth reading, not proven mistakes.</p>
             }
           }
+
+          <app-ai-review [sessionId]="d.id" [eventCount]="d.eventCount" (jump)="openFinding({ eventId: $event })" />
 
           <h2>Tools</h2>
           @if (d.tools.length) {
