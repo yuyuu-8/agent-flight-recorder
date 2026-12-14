@@ -15,7 +15,7 @@
     "web": "npm run start -w @afr/web",
     "build": "tsc -b packages/core packages/server && npm run build -w @afr/web",
     "typecheck": "tsc -b packages/core packages/server",
-    "test": "node --conditions=development --test 'packages/core/test/*.test.ts'"
+    "test": "node --conditions=development --test 'packages/*/test/*.test.ts'"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",

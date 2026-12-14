@@ -10,8 +10,10 @@
   ],
   "dependencies": {
     "@afr/core": "*",
+    "@anthropic-ai/sdk": "^1.20.0",
     "@fastify/static": "^9.0.0",
     "@fastify/websocket": "^11.3.8",
-    "fastify": "^5.0.0"
+    "fastify": "^5.0.0",
+    "zod": "^4.6.6"
   }
 }

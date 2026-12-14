@@ -1,8 +1,9 @@
 #!/usr/bin/env node
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { writeFile } from 'node:fs/promises';
 import { defaultDbPath, defaultTranscriptRoot, exportSessionHtml, Indexer, openDb } from '@afr/core';
+import { createReviewService } from './review.ts';
 import { buildServer } from './server.ts';
 
 const HELP = `Agent Flight Recorder: browse Claude Code sessions locally.
@@ -87,7 +88,8 @@ async function main(): Promise<void> {
 
   // The built web app sits next to the compiled CLI in the published package, in the workspace otherwise.
   const webDir = join(import.meta.dirname, '..', '..', 'web', 'dist', 'web', 'browser');
-  const app = await buildServer({ db, indexer, transcriptRoot: root, webDir, live: true });
+  const reviews = createReviewService({ db, dir: join(dirname(dbPath), 'reviews') });
+  const app = await buildServer({ db, indexer, transcriptRoot: root, webDir, live: true, reviews });
   try {
     await app.listen({ host: '127.0.0.1', port });
   } catch (err) {

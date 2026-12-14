@@ -22,6 +22,7 @@ import {
   type SessionSort,
 } from '@afr/core';
 import { IndexQueue, watchTranscripts } from './live.ts';
+import { ReviewError, type ReviewService } from './review.ts';
 
 export interface ServerOptions {
   db: DatabaseSync;
@@ -31,6 +32,8 @@ export interface ServerOptions {
   webDir?: string;
   /** Index transcripts as they grow and push updates to connected viewers. */
   live?: boolean;
+  /** Model-written session reviews; the routes answer 404 without it. */
+  reviews?: ReviewService;
 }
 
 type Query = Record<string, string | undefined>;
@@ -129,6 +132,22 @@ export async function buildServer(opts: ServerOptions): Promise<FastifyInstance>
     const id = int((req.params as { id: string }).id);
     const body = id === undefined ? null : await getEventBody(db, id);
     return body ?? reply.code(404).send({ error: 'Event not found, or its transcript changed since indexing.' });
+  });
+
+  app.get('/api/sessions/:id/ai-review', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    return (await opts.reviews?.estimate(id)) ?? reply.code(404).send({ error: 'Session not found.' });
+  });
+
+  // Sends a digest of the session to the Claude API, so it only runs on an explicit request.
+  app.post('/api/sessions/:id/ai-review', async (req, reply) => {
+    const { id } = req.params as { id: string };
+    try {
+      return (await opts.reviews?.run(id)) ?? reply.code(404).send({ error: 'Session not found.' });
+    } catch (err) {
+      if (err instanceof ReviewError) return reply.code(err.status).send({ error: err.message });
+      throw err;
+    }
   });
 
   app.get('/api/events/:id/context', async (req, reply) => {
