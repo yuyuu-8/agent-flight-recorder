@@ -273,3 +273,48 @@ export interface ContextBlob {
   text: string;
   truncated: boolean;
 }
+
+/** A session as text for a model to review. */
+export interface SessionDigest {
+  text: string;
+  /** Events the digest covers. */
+  events: number;
+  /** Events folded into summary lines to fit the size limit. */
+  folded: number;
+  /** True when the middle had to be cut as well. */
+  truncated: boolean;
+}
+
+export interface ReviewPoint {
+  /** The event where it happened, or null when the model named none that exists. */
+  eventId: number | null;
+  title: string;
+  detail: string;
+}
+
+/** A model's reading of a session: where it went wrong and what the agent lacked. */
+export interface AiReview {
+  sessionId: string;
+  createdAt: number;
+  model: string;
+  /** Session size when the review was written; a larger session means the review is out of date. */
+  eventCount: number;
+  verdict: 'went_well' | 'recovered' | 'went_wrong' | 'unclear';
+  summary: string;
+  /** In session order; the first is the suspected cause. */
+  turningPoints: ReviewPoint[];
+  missingContext: string[];
+  advice: string[];
+  digest: { events: number; folded: number; truncated: boolean; chars: number };
+  usage: { inputTokens: number; outputTokens: number };
+}
+
+export interface AiReviewEstimate {
+  model: string;
+  chars: number;
+  events: number;
+  folded: number;
+  truncated: boolean;
+  /** The stored review, when there is one. */
+  review: AiReview | null;
+}
