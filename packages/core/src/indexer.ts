@@ -465,7 +465,8 @@ export class Indexer {
 /** A real prompt: typed by a person, not a harness note, command echo or interrupt marker. */
 export const REAL_PROMPT = `kind = 'user_text' AND agent_id IS NULL AND flags = ''
   AND preview NOT LIKE '<command-%' AND preview NOT LIKE '<local-command-%' AND preview NOT LIKE '<bash-%'
-  AND preview NOT LIKE '<task-notification%' AND preview NOT LIKE '<system-reminder%'`;
+  AND preview NOT LIKE '<task-notification%' AND preview NOT LIKE '<system-reminder%'
+  AND preview NOT LIKE '<ide_%' AND preview NOT LIKE '<browser_instruction%'`;
 
 const REFRESH_SQL = `
 UPDATE sessions SET
