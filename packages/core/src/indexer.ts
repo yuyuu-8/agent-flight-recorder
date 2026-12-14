@@ -35,7 +35,9 @@ interface FileRow {
   byte_offset: number;
 }
 
-const SKIP_PREFIXES = SKIPPED_TYPE_PREFIXES.map((p) => Buffer.from(p));
+const API_PREFIX = Buffer.from(SKIPPED_TYPE_PREFIXES[0]!);
+/** Blob lines run to megabytes, so their few indexed fields are read from the head of the line. */
+const BLOB_HEAD = 400;
 
 async function listDir(path: string) {
   try {
@@ -159,6 +161,14 @@ export class Indexer {
         `UPDATE sessions SET cwd = coalesce(cwd, ?), git_branch = coalesce(?, git_branch),
            cc_version = coalesce(?, cc_version) WHERE id = ?`,
       ),
+      apiRequestInsert: p(
+        `INSERT OR REPLACE INTO api_requests (file_id, id, session_id, ts, model, effort, max_tokens, thinking,
+           query_source, shape_hash, base, keep, tail, byte_offset)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ),
+      apiBlobInsert: p(
+        'INSERT OR IGNORE INTO api_blobs (file_id, hash, kind, role, byte_offset, byte_len) VALUES (?, ?, ?, ?, ?, ?)',
+      ),
       refresh: p(REFRESH_SQL),
     };
   }
@@ -214,7 +224,11 @@ export class Indexer {
     try {
       for await (const line of readLines(file.path, offset)) {
         offset = line.offset + line.bytes.length + 1;
-        if (line.bytes.length === 0 || SKIP_PREFIXES.some((p) => line.bytes.subarray(0, p.length).equals(p))) continue;
+        if (line.bytes.length === 0) continue;
+        if (line.bytes.subarray(0, API_PREFIX.length).equals(API_PREFIX)) {
+          this.storeApiRecord(file, fileId, line.bytes, line.offset);
+          continue;
+        }
 
         let record: unknown;
         try {
@@ -324,6 +338,53 @@ export class Indexer {
     return lastTs;
   }
 
+  /** Indexes an `api-request*` line: the request log Claude Code keeps next to the conversation. */
+  private storeApiRecord(file: TranscriptFile, fileId: number, bytes: Buffer, offset: number): void {
+    const head = bytes.subarray(0, BLOB_HEAD).toString('latin1');
+    const type = /^\{"type":"(api-request[a-z-]*)"/.exec(head)?.[1];
+
+    if (type === 'api-request-blob' || type === 'api-request-shape') {
+      const hash = /"(?:hash|shapeHash)":"([^"\\]+)"/.exec(head)?.[1];
+      if (!hash) return;
+      const kind = type === 'api-request-blob' ? 'message' : 'shape';
+      const role = kind === 'message' ? (/"role":"([a-z]+)"/.exec(head)?.[1] ?? null) : null;
+      this.s['apiBlobInsert']!.run(fileId, hash, kind, role, offset, bytes.length);
+      return;
+    }
+    if (type !== 'api-request') return;
+
+    let rec: Record<string, unknown>;
+    try {
+      rec = JSON.parse(bytes.toString('utf8'));
+    } catch {
+      return;
+    }
+    const str = (v: unknown) => (typeof v === 'string' ? v : null);
+    const obj = (v: unknown) => (v && typeof v === 'object' ? (v as Record<string, unknown>) : {});
+    const id = str(rec['id']);
+    if (!id) return;
+    const params = obj(rec['params']);
+    const maxTokens = params['max_tokens'];
+    const keep = rec['keep'];
+    const tail = Array.isArray(rec['tail']) ? rec['tail'].filter((h) => typeof h === 'string') : [];
+    this.s['apiRequestInsert']!.run(
+      fileId,
+      id,
+      file.sessionId,
+      Date.parse(str(rec['timestamp']) ?? '') || 0,
+      str(params['model']),
+      str(obj(params['output_config'])['effort']),
+      typeof maxTokens === 'number' ? maxTokens : null,
+      str(obj(params['thinking'])['type']),
+      str(rec['querySource']),
+      str(rec['shapeHash']),
+      str(rec['base']),
+      typeof keep === 'number' ? keep : 0,
+      JSON.stringify(tail),
+      offset,
+    );
+  }
+
   private lookupToolName(sessionId: string, ev: NormEvent): string | null {
     if (!ev.toolUseId) return null;
     const row = this.s['toolName']!.get(sessionId, ev.toolUseId) as { name: string } | undefined;
@@ -348,7 +409,7 @@ export class Indexer {
   }
 
   private purgeFile(fileId: number): void {
-    for (const table of ['events', 'tool_calls', 'file_ops', 'usage', 'cost_states']) {
+    for (const table of ['events', 'tool_calls', 'file_ops', 'usage', 'cost_states', 'api_requests', 'api_blobs']) {
       this.db.prepare(`DELETE FROM ${table} WHERE file_id = ?`).run(fileId);
     }
   }

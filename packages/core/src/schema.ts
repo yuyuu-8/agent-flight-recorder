@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 /** Bump when the schema or the normalizer changes; the index is then rebuilt. */
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 const DDL = `
 CREATE TABLE files (
@@ -133,6 +133,39 @@ CREATE TABLE cost_states (
   lines_added   INTEGER NOT NULL,
   lines_removed INTEGER NOT NULL,
   PRIMARY KEY (session_id, start_time)
+);
+
+-- One row per request sent to the model. A request stores its message list as
+-- a delta: the first \`keep\` messages of request \`base\`, then the \`tail\` hashes.
+CREATE TABLE api_requests (
+  file_id      INTEGER NOT NULL,
+  id           TEXT NOT NULL,
+  session_id   TEXT NOT NULL,
+  ts           INTEGER NOT NULL,
+  model        TEXT,
+  effort       TEXT,
+  max_tokens   INTEGER,
+  thinking     TEXT,
+  query_source TEXT,
+  shape_hash   TEXT,
+  base         TEXT,
+  keep         INTEGER NOT NULL DEFAULT 0,
+  tail         TEXT NOT NULL DEFAULT '[]',
+  byte_offset  INTEGER NOT NULL,
+  PRIMARY KEY (file_id, id)
+);
+CREATE INDEX api_requests_by_pos ON api_requests(file_id, byte_offset);
+
+-- Request parts stored by hash: 'message' is one message of a request that is
+-- not a transcript record (mostly harness notes), 'shape' is system prompt + tools.
+CREATE TABLE api_blobs (
+  file_id     INTEGER NOT NULL,
+  hash        TEXT NOT NULL,
+  kind        TEXT NOT NULL,
+  role        TEXT,
+  byte_offset INTEGER NOT NULL,
+  byte_len    INTEGER NOT NULL,
+  PRIMARY KEY (file_id, hash)
 );
 `;
 
