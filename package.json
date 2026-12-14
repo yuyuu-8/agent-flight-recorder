@@ -1,5 +1,20 @@
 {
   "name": "agent-flight-recorder-monorepo",
+  "version": "0.1.0",
+  "description": "A local viewer for Claude Code sessions: timeline, tool calls, search, live tail, and a review of where a run went wrong.",
+  "publishName": "@yuyuu-8/agent-flight-recorder",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/yuyuu-8/agent-flight-recorder.git"
+  },
+  "keywords": [
+    "claude-code",
+    "agent",
+    "transcript",
+    "viewer",
+    "observability"
+  ],
   "private": true,
   "type": "module",
   "workspaces": [
@@ -15,10 +30,13 @@
     "web": "npm run start -w @afr/web",
     "build": "tsc -b packages/core packages/server && npm run build -w @afr/web",
     "typecheck": "tsc -b packages/core packages/server",
-    "test": "node --conditions=development --test 'packages/*/test/*.test.ts'"
+    "test": "node --conditions=development --test 'packages/*/test/*.test.ts'",
+    "pack": "npm run build && node scripts/pack.mjs",
+    "test:web": "npm run test -w @afr/web -- --watch=false"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
+    "esbuild": "^0.28.2",
     "typescript": "~5.9.2"
   }
 }

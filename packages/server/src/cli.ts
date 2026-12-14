@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { writeFile } from 'node:fs/promises';
@@ -86,8 +87,9 @@ async function main(): Promise<void> {
     return;
   }
 
-  // The built web app sits next to the compiled CLI in the published package, in the workspace otherwise.
-  const webDir = join(import.meta.dirname, '..', '..', 'web', 'dist', 'web', 'browser');
+  // The built web app sits next to the CLI in the published package, in the web workspace otherwise.
+  const packaged = join(import.meta.dirname, 'web');
+  const webDir = existsSync(join(packaged, 'index.html')) ? packaged : join(import.meta.dirname, '..', '..', 'web', 'dist', 'web', 'browser');
   const reviews = createReviewService({ db, dir: join(dirname(dbPath), 'reviews') });
   const app = await buildServer({ db, indexer, transcriptRoot: root, webDir, live: true, reviews });
   try {
