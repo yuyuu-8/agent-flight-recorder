@@ -29,7 +29,7 @@ const SESSION_COLUMNS = `
   tool_count AS toolCount, error_count AS errorCount, agent_count AS agentCount,
   input_tokens AS inputTokens, output_tokens AS outputTokens,
   cache_read_tokens AS cacheReadTokens, cache_creation_tokens AS cacheCreationTokens,
-  cost_usd AS costUsd, lines_added AS linesAdded, lines_removed AS linesRemoved`;
+  cost_usd AS costUsd, cost_estimated AS costEstimated, lines_added AS linesAdded, lines_removed AS linesRemoved`;
 
 const SORTS: Record<SessionSort, string> = {
   recent: 'ended_at DESC',

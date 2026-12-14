@@ -10,3 +10,4 @@ export * from './redact.ts';
 export * from './export.ts';
 export * from './context.ts';
 export * from './digest.ts';
+export * from './pricing.ts';

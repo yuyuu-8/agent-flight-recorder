@@ -71,7 +71,7 @@ export class ComparePage {
       row('Files changed', (r) => String(changed(r).length)),
       row('Tokens', (r) => fmt.compact(tokens(r.detail)), 'Cache reads included'),
       row('Output tokens', (r) => fmt.compact(r.detail.outputTokens)),
-      row('Cost', (r) => fmt.cost(r.detail.costUsd)),
+      row('Cost', (r) => fmt.cost(r.detail.costUsd, r.detail.costEstimated)),
       row('Review signals', (r) => String(strong(r)), 'Minor signals left out'),
       row('Corrections from the user', (r) => String(r.analysis.corrections.length)),
     ];

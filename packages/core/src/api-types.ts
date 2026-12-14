@@ -31,8 +31,10 @@ export interface SessionSummary {
   outputTokens: number;
   cacheReadTokens: number;
   cacheCreationTokens: number;
-  /** Null when the transcript has no cost record. */
+  /** Null when the transcript has no cost record and its models have no known price. */
   costUsd: number | null;
+  /** 1 when costUsd was worked out from token counts at list prices instead of read from the transcript. */
+  costEstimated: 0 | 1;
   linesAdded: number | null;
   linesRemoved: number | null;
 }

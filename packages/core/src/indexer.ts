@@ -1,6 +1,7 @@
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join, relative, sep } from 'node:path';
 import type { DatabaseSync, StatementSync } from 'node:sqlite';
+import { estimateCost, type TokenUsage } from './pricing.ts';
 import { normalizeRecord, SKIPPED_TYPE_PREFIXES, type NormEvent, type NormResult } from './normalize.ts';
 import { readLines } from './reader.ts';
 
@@ -170,6 +171,13 @@ export class Indexer {
         'INSERT OR IGNORE INTO api_blobs (file_id, hash, kind, role, byte_offset, byte_len) VALUES (?, ?, ?, ?, ?, ?)',
       ),
       refresh: p(REFRESH_SQL),
+      costGet: p('SELECT cost_usd FROM sessions WHERE id = ?'),
+      usageByModel: p(
+        `SELECT model, sum(input_tokens) AS inputTokens, sum(output_tokens) AS outputTokens,
+                sum(cache_read_tokens) AS cacheReadTokens, sum(cache_creation_tokens) AS cacheCreationTokens
+         FROM usage WHERE session_id = ? GROUP BY model`,
+      ),
+      costEstimate: p('UPDATE sessions SET cost_usd = ?, cost_estimated = 1 WHERE id = ?'),
     };
   }
 
@@ -241,7 +249,7 @@ export class Indexer {
         added += norm.events.length;
       }
       this.s['fileUpdate']!.run(file.size, file.mtimeMs, offset, fileId);
-      this.s['refresh']!.run(file.sessionId);
+      this.refreshSession(file.sessionId);
       this.db.exec('COMMIT');
     } catch (err) {
       this.db.exec('ROLLBACK');
@@ -385,6 +393,15 @@ export class Indexer {
     );
   }
 
+  /** Recomputes the session totals; a session without a cost record gets an estimate from its tokens. */
+  private refreshSession(sessionId: string): void {
+    this.s['refresh']!.run(sessionId);
+    const row = this.s['costGet']!.get(sessionId) as { cost_usd: number | null } | undefined;
+    if (!row || row.cost_usd !== null) return;
+    const estimate = estimateCost(this.s['usageByModel']!.all(sessionId) as unknown as TokenUsage[]);
+    if (estimate !== null) this.s['costEstimate']!.run(estimate, sessionId);
+  }
+
   private lookupToolName(sessionId: string, ev: NormEvent): string | null {
     if (!ev.toolUseId) return null;
     const row = this.s['toolName']!.get(sessionId, ev.toolUseId) as { name: string } | undefined;
@@ -438,7 +455,7 @@ export class Indexer {
          SELECT 1 FROM files f WHERE f.session_id = agents.session_id AND f.agent_id = agents.agent_id);
        DELETE FROM sessions WHERE id NOT IN (SELECT session_id FROM files);`,
     );
-    for (const sessionId of new Set(gone.map((f) => f.session_id))) this.s['refresh']!.run(sessionId);
+    for (const sessionId of new Set(gone.map((f) => f.session_id))) this.refreshSession(sessionId);
     this.rebuildFts();
     this.db.exec('COMMIT');
     return gone.length;
@@ -465,6 +482,7 @@ UPDATE sessions SET
   cache_read_tokens     = (SELECT coalesce(sum(cache_read_tokens), 0) FROM usage WHERE session_id = ?1),
   cache_creation_tokens = (SELECT coalesce(sum(cache_creation_tokens), 0) FROM usage WHERE session_id = ?1),
   cost_usd      = (SELECT sum(cost_usd) FROM cost_states WHERE session_id = ?1),
+  cost_estimated = 0,
   lines_added   = (SELECT sum(lines_added) FROM cost_states WHERE session_id = ?1),
   lines_removed = (SELECT sum(lines_removed) FROM cost_states WHERE session_id = ?1)
 WHERE id = ?1

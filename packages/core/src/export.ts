@@ -119,7 +119,7 @@ export function exportSessionHtml(db: DatabaseSync, sessionId: string, opts: Exp
     ['Failed calls', String(session.errorCount)],
     ['Subagents', String(session.agentCount)],
     ['Tokens', compactTokens(tokens)],
-    ['Cost', session.costUsd === null ? '—' : `$${session.costUsd.toFixed(2)}`],
+    ['Cost', session.costUsd === null ? '—' : `${session.costEstimated ? '~' : ''}$${session.costUsd.toFixed(2)}`],
   ];
 
   const out: string[] = [];

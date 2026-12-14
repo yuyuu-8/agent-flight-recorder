@@ -4,7 +4,7 @@ import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
 /** Bump when the schema or the normalizer changes; the index is then rebuilt. */
-export const SCHEMA_VERSION = 4;
+export const SCHEMA_VERSION = 5;
 
 const DDL = `
 CREATE TABLE files (
@@ -38,6 +38,7 @@ CREATE TABLE sessions (
   cache_read_tokens     INTEGER NOT NULL DEFAULT 0,
   cache_creation_tokens INTEGER NOT NULL DEFAULT 0,
   cost_usd      REAL,
+  cost_estimated INTEGER NOT NULL DEFAULT 0,
   lines_added   INTEGER,
   lines_removed INTEGER
 );

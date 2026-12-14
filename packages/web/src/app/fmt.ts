@@ -42,10 +42,11 @@ export function compact(n: number): string {
   return `${(n / 1e9).toFixed(1)}B`;
 }
 
-export function cost(usd: number | null): string {
+/** An estimated cost is marked with "~". */
+export function cost(usd: number | null, estimated: unknown = false): string {
   if (usd === null) return '—';
   if (usd < 0.01) return '<$0.01';
-  return usd < 100 ? `$${usd.toFixed(2)}` : `$${COUNT.format(Math.round(usd))}`;
+  return (estimated ? '~' : '') + (usd < 100 ? `$${usd.toFixed(2)}` : `$${COUNT.format(Math.round(usd))}`);
 }
 
 /** Last two segments of the working directory, or the transcript folder name when it is unknown. */

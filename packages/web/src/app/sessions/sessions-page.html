@@ -98,7 +98,7 @@
               <td class="num">{{ fmt.count(s.toolCount) }}</td>
               <td class="num" [class.err]="s.errorCount > 0">{{ s.errorCount || '' }}</td>
               <td class="num" [title]="fmt.count(tokens(s)) + ' tokens, cache reads included'">{{ fmt.compact(tokens(s)) }}</td>
-              <td class="num">{{ fmt.cost(s.costUsd) }}</td>
+              <td class="num" [title]="s.costEstimated ? 'Estimated from token counts at list prices' : ''">{{ fmt.cost(s.costUsd, s.costEstimated) }}</td>
             </tr>
           }
         </tbody>
