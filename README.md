@@ -2,6 +2,10 @@
 
 A local viewer for Claude Code sessions. It reads the transcripts in `~/.claude/projects`, builds a SQLite index next to them, and serves a web app on localhost. The transcripts are only ever read, and nothing leaves your machine unless you ask for a [model review](#model-review).
 
+![Opening a session, jumping to a trouble signal, reading a diff and the request context, then comparing two runs](docs/demo.gif)
+
+The recording uses made-up sessions from `scripts/demo-data.mjs`.
+
 ## Status
 
 Working now:
@@ -52,6 +56,13 @@ npm test            # core and server tests
 npm run test:web    # web app tests
 npm run typecheck   # core and server
 npm run pack        # build everything into ./package, the single package that npx runs
+```
+
+To look around without your own transcripts, generate the demo sessions and point the viewer at them:
+
+```sh
+node scripts/demo-data.mjs /tmp/afr-demo/projects
+npm run serve -- --root /tmp/afr-demo/projects --db /tmp/afr-demo/index.db
 ```
 
 Export a session without opening the viewer (the id can be shortened to its first characters):
