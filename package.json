@@ -32,6 +32,7 @@
     "typecheck": "tsc -b packages/core packages/server",
     "test": "node --conditions=development --test 'packages/*/test/*.test.ts'",
     "pack": "npm run build && node scripts/pack.mjs",
+    "demo:site": "node --conditions=development scripts/demo-site.mjs",
     "test:web": "npm run test -w @afr/web -- --watch=false"
   },
   "devDependencies": {
