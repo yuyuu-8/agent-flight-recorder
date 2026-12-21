@@ -4,7 +4,9 @@ A local viewer for Claude Code sessions. It reads the transcripts in `~/.claude/
 
 ![Opening a session, jumping to a trouble signal, reading a diff and the request context, then comparing two runs](docs/demo.gif)
 
-The recording uses made-up sessions from `scripts/demo-data.mjs`.
+**[Live demo](https://yuyuu-8.github.io/agent-flight-recorder/)**: the whole viewer on made-up sessions, running as a static page. There is no server behind it, so the model review button only explains that, and search is a plain word match in the browser.
+
+The recording and the demo use the sessions that `scripts/demo-data.mjs` writes.
 
 ## Status
 
@@ -70,6 +72,8 @@ Export a session without opening the viewer (the id can be shortened to its firs
 ```sh
 npm run afr -- export 0f2bc62f -o run.html
 ```
+
+`npm run demo:site` builds that demo into `packages/web/dist/demo/browser`: the web app in its `demo` configuration plus a snapshot of every answer the API gives for the demo sessions. The `Demo site` workflow publishes it to GitHub Pages on each push to `main`.
 
 `npm run pack` leaves a self-contained package in `./package`: `node package/cli.js` runs it, and `npm publish ./package` would publish it.
 
