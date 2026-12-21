@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
 import { Router, RouterLink, RouterOutlet } from '@angular/router';
 import { Api } from './api';
+import { DEMO } from './demo/demo';
 
 @Component({
   selector: 'app-root',
@@ -9,6 +10,9 @@ import { Api } from './api';
   template: `
     <header class="bar">
       <a class="brand" routerLink="/">Agent Flight Recorder</a>
+      @if (demo) {
+        <a class="demo" href="https://github.com/yuyuu-8/agent-flight-recorder">Demo with made-up sessions · source on GitHub</a>
+      }
       <form class="search" role="search" (submit)="search($event, q.value)">
         <input #q type="search" placeholder="Search all sessions" aria-label="Search all sessions" />
       </form>
@@ -36,6 +40,13 @@ import { Api } from './api';
       font-weight: 650;
       letter-spacing: -0.01em;
     }
+    .demo {
+      padding: 2px 8px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--muted);
+      font-size: 12px;
+    }
     .search {
       flex: 1;
       max-width: 420px;
@@ -52,6 +63,7 @@ import { Api } from './api';
 })
 export class App {
   protected readonly api = inject(Api);
+  protected readonly demo = inject(DEMO);
   private readonly router = inject(Router);
 
   protected search(event: Event, q: string): void {

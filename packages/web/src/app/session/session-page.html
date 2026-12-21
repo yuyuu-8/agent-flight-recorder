@@ -24,8 +24,8 @@
       </div>
       <a
         class="export"
-        [href]="'/api/sessions/' + d.id + '/export'"
-        download
+        [href]="'api/sessions/' + d.id + '/export'"
+        [attr.download]="'session-' + d.id.slice(0, 8) + '.html'"
         title="Save this session as one HTML file. Secrets are masked by pattern; read it before sharing."
         >Export HTML</a
       >
